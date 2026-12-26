@@ -16,10 +16,11 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 - `pipeline/curated.mjs`, `curated-cz.mjs`: the hand-written part. Landmarks, resources, and the list of rivers to draw. Coordinates are looked up, not typed, unless a row gives them.
 - `pipeline/statistics.mjs`: election, unemployment and population change per municipality, joined by the six-digit municipality code. To move to a newer month, change `UNEMPLOYMENT_MONTH`. Bear reports come from a picture, so they are typed into `curated.mjs` with a checksum.
 - `pipeline/statistics-cz.mjs`: the Czech counterpart. Unemployment stays at December 2024, the last month published per municipality. There is no Czech bear view.
+- `pipeline/elections.mjs`: parliamentary elections before the latest one, since 2006, written to `public/elections.json` and `public/elections-cz.json`. The site loads them only when a visitor opens a tile or picks an earlier year.
 - `public/map.json`, `public/map-cz.json`: the generated maps. Never edit them by hand.
 - `index.html`, `cz/index.html`: one page per country. `data-country` and `data-map` on `<html>` tell the code which one it is.
 - `src/cs.js`: Czech texts, keyed by the Slovak original in the code, and the English texts that differ for Czechia.
-- `src/data.js`: decodes the map and holds the hex maths. `terrain.js`: ground mesh and lens shader. `props.js`: rivers, roads, borders, houses, trees, models. `labels.js`: HTML labels. `lenses.js`, `ui.js`, `i18n.js`: interface. `card.js`: the image to share. `report.js`: the prefilled GitHub issue.
+- `src/data.js`: decodes the map and holds the hex maths. `terrain.js`: ground mesh and lens shader. `props.js`: rivers, roads, borders, houses, trees, models. `labels.js`: HTML labels. `lenses.js`, `ui.js`, `i18n.js`: interface. `elections.js`: election years and party colours. `card.js`: the image to share. `report.js`: the prefilled GitHub issue.
 
 ## Rules
 
@@ -29,7 +30,8 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 - Every text a visitor sees exists in Slovak, Czech and English. A missing Czech text is reported in the browser console. When you change a Slovak text, change its key in `src/cs.js` too.
 - A change to the shared pipeline must leave `public/map.json` the same, unless that is the goal. Rebuild both countries and compare.
 - The build prints municipalities that lost their votes or unemployment figure in the join. Only votes from abroad (`Cudzina`, `999997`) may be missing. The four Czech military areas have no residents, so they have no votes.
-- `PARTIES` in `src/lenses.js` follows the party order the build prints.
+- `LATEST` in `src/elections.js` follows the party order the build prints for the latest election. Every party in `public/elections*.json` needs a short name in `pipeline/elections.mjs` and a colour in `src/elections.js`.
+- The build stops if Slovak municipalities do not add up to their district total in the 2006, 2010 and 2012 elections. Those three years have no turnout per municipality. A municipality founded after an election has no data for it. Borovce has none for 2016, because the official table leaves it blank.
 - Yields are a game shorthand. The About box explains the formulas, so change both together.
 - No game brand names, art or icons.
 - Keep the attribution on the map and in the About box. `map.json` derives from OpenStreetMap, so it is under the ODbL.

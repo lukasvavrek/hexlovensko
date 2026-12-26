@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, rawPath, readRaw } from './lib.mjs';
 import { COUNTRY, COUNTRY_ID } from './countries.mjs';
+import { writeElections } from './elections.mjs';
 import { populationOn } from './statistics.mjs';
 
 const cz = COUNTRY_ID === 'cz';
@@ -501,6 +502,7 @@ const out = {
 out.munis = usedMunis.map((m) => [m.sk, m.q, m.pop, m.town ? 1 : 0, m.tile.q, m.tile.r, m.change, m.pdu, m.turnout, m.winner, m.shares]);
 const file = path.join(ROOT, COUNTRY.out);
 fs.writeFileSync(file, JSON.stringify(out));
+writeElections(usedMunis);
 
 const home = list.filter((t) => t.home), tally = (f) => home.reduce((a, t) => ((a[f(t)] = (a[f(t)] ?? 0) + 1), a), {});
 console.log({ tiles: home.length, outside: list.length - home.length, kB: Math.round(fs.statSync(file).size / 1024), munis: usedMunis.length, pop: Math.round(home.reduce((s, t) => s + t.pop, 0)), official: munis.reduce((s, m) => s + m.pop, 0) });

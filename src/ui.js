@@ -1,5 +1,6 @@
 import { LANDMARK_ICONS, RESOURCE_ICONS, UI, YIELD_ICONS } from './icons.js';
-import { LENSES, PARTIES, lensesFor, percent, signed } from './lenses.js';
+import { YEARS, color, currentYear, election, historyReady, loadHistory, setYear, winner } from './elections.js';
+import { LENSES, lensesFor, percent, signed } from './lenses.js';
 import { REGION_COLORS } from './props.js';
 import { citySize } from './labels.js';
 import { openCard } from './card.js';
@@ -41,11 +42,39 @@ export function createUI(map, actions) {
     renderAbout();
   }
 
+  /** Buttons for the election year. With a municipality, each one carries the colour of the party that won there. */
+  function years(m) {
+    return '<div class="years" role="group" aria-label="' + t('electionYear') + '">' + YEARS.map((y) => {
+      const w = m && election(y) && winner(m, y);
+      return '<button type="button" data-year="' + y + '" aria-pressed="' + (y === currentYear()) + '"' + (w ? ' title="' + esc(w.name) + (w.share === undefined ? '' : ' ' + percent(w.share)) + '" style="--won:' + w.color + '"' : '') + '>' + y + '</button>';
+    }).join('') + '</div>';
+  }
+  function ballot(m) {
+    const e = election(), r = e.of(m);
+    return '<h3>' + t('election') + ' ' + e.year + '</h3>' + years(m) + (!r ? '<p>' + t('noData') + '</p>'
+      : '<ul class="votes">' + r.shares.map((s, i) => [s, e.parties[i]]).sort((a, b) => b[0] - a[0]).slice(0, 5).filter(([s]) => s > 0).map(([s, p]) => '<li><span>' + p + '</span><b>' + percent(s) + '</b><i style="width:' + s + '%;background:' + color(p) + '"></i></li>').join('') + '</ul>'
+        + '<p class="turnout">' + t('turnout') + ': ' + (r.turnout === null ? t('noData') : percent(r.turnout)) + '</p>');
+  }
+  const municipality = (x) => map.munis[x.seats.length ? x.seats.reduce((a, b) => (map.munis[b].pop > map.munis[a].pop ? b : a)) : x.muni];
+  function renderBallot() { const box = $('#ballot'); if (box && current) box.innerHTML = ballot(municipality(current)); }
+  let wanted = currentYear();
+  async function pickYear(e) {
+    const b = e.target.closest('[data-year]');
+    if (!b) return;
+    const box = b.closest('#legend, #ballot').id, y = (wanted = +b.dataset.year);
+    try { await setYear(map, y); } catch { b.closest('.years').insertAdjacentHTML('afterend', b.closest('.years').nextElementSibling?.matches('.failed') ? '' : '<p class="failed" role="alert">' + t('historyFailed') + '</p>'); return; }
+    if (y !== wanted) await setYear(map, wanted);
+    renderLegend();
+    renderBallot();
+    if (lens.id === 'vote') actions.lens(lens);
+    $('#' + box + ' [data-year="' + wanted + '"]')?.focus({ preventScroll: true });
+  }
+
   function renderLegend() {
     const box = $('#legend'), l = lens.legend?.(map);
     box.hidden = !l;
     if (!l) return;
-    box.innerHTML = '<h2>' + pick(lens.name) + (l.count ? ' (' + l.count + ')' : '') + '</h2>'
+    box.innerHTML = '<h2>' + pick(lens.name) + (l.count ? ' (' + l.count + ')' : '') + (l.year ? ' ' + l.year : '') + '</h2>' + (l.year ? years() : '')
       + (l.bar ? '<div class="bar" style="background:' + l.bar + '"></div><div class="ends"><span>' + l.from + '</span><span>' + l.to + '</span></div>' : '')
       + (l.chips ? '<ul>' + l.chips.map(([c, n]) => '<li><i style="background:' + c + '"></i>' + esc(n) + '</li>').join('') + '</ul>' : '')
       + (l.note ? '<p>' + l.note + '</p>' : '');
@@ -78,11 +107,13 @@ export function createUI(map, actions) {
       + row(t('inTile'), num(x.pop)) + row(t('rivers'), x.rivers.map(esc).join(', ')) + row(t('park'), x.park >= 0 && esc(parkName(map.parks[x.park])))
       + row(t('found'), counted.map(([n, k]) => t(k) + ': ' + num(n) + (k === 'industry' || k === 'vines' ? ' ha' : '')).join('<br>')) + '</dl>'
       + '<h3>' + t('inNumbers') + (seats.length > 1 || !seats.length ? ': ' + esc(m.name) : '') + '</h3><dl>' + row(t('change'), m.change === null ? t('noData') : signed(m.change)) + row(t('pdu'), m.pdu === null ? t('noData') : percent(m.pdu))
-      + (map.meta.bears ? row(t('bears'), num(district.bears ?? 0)) : '') + row(t('turnout'), m.turnout === null ? t('noData') : percent(m.turnout)) + '</dl>'
-      + '<h3>' + t('election') + '</h3><ul class="votes">' + m.shares.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0]).slice(0, 5).filter(([s]) => s > 0).map(([s, i]) => '<li><span>' + PARTIES[i][0] + '</span><b>' + percent(s) + '</b><i style="width:' + s + '%;background:' + PARTIES[i][1] + '"></i></li>').join('') + '</ul>'
+      + (map.meta.bears ? row(t('bears'), num(district.bears ?? 0)) : '') + '</dl>'
+      + '<section id="ballot">' + ballot(m) + '</section>'
       + (seats.length > 1 ? '<h3>' + t('seats') + '</h3><ul class="seats">' + seats.map((s) => '<li>' + esc(s.name) + ' <b>' + num(s.pop) + '</b></li>').join('') + '</ul>' : '')
       + '<footer>' + wiki(m.q) + '<a class="report" target="_blank" rel="noopener" href="' + esc(reportUrl(map, x, m)) + '">' + t('report') + '</a></footer>';
     panel.scrollTop = 0;
+    panel.querySelector('#ballot').onclick = pickYear;
+    if (!historyReady()) loadHistory(map).then(renderBallot, () => {}); // the year buttons show the message if this fails
     panel.querySelector('.make').onclick = (e) => { const b = e.currentTarget; b.disabled = true; openCard(map, x, m, actions.capture).finally(() => (b.disabled = false)); };
     panel.querySelector('.x').onclick = () => actions.select(null);
   }
@@ -98,8 +129,8 @@ export function createUI(map, actions) {
         + '<h2>Controls</h2><p>Drag to move, scroll or pinch to zoom, right-drag to rotate. Keys: arrows or WASD to move, + and − to zoom, G for the grid, Esc to close.</p>'
         + '<h2>Where the numbers come from</h2><ul><li><b>Population:</b> as of ' + (cz ? '1 January 2025' : '31 December 2025') + '. The figure for a municipality comes from Wikidata. The figure for a tile is an estimate that spreads residents over built-up land.</li><li><b>The number next to a town</b> is its size in the style of classic strategy games: a size n city stands for about 1,000 × n<sup>2.8</sup> people.</li><li><b>Yields</b> are a game shorthand, not official statistics. Food comes from cropland, grassland and water, production from forests, hills and industrial land, gold from people, motorways and railways, science from universities and research, culture from sights, museums and theatres, faith from places of worship.</li><li><b>Resources</b> mark known deposits, springs and products. Some of the mines have closed. Wine appears where the most vineyards are mapped.</li><li><b>Houses, trees and models</b> are illustrative, but their density follows the data.</li></ul><h2>Sources</h2>')
       + '<ul><li>© ' + osm + ' contributors (ODbL): ' + pick(['hranice, rieky, cesty, železnice, vrchy, pamiatky', 'boundaries, rivers, roads, railways, peaks, sights']) + '. ' + pick(['Odvodené dáta mapy', 'The derived map data']) + ' (<a href="' + document.documentElement.dataset.map + '">' + document.documentElement.dataset.map.split('/').pop() + '</a>) ' + pick(['sú tiež pod licenciou ODbL.', 'are also under the ODbL.']) + '</li><li>' + wd + ' (CC0), Wikipedia: ' + pick(['obyvatelia a súradnice', 'population and coordinates']) + '</li>' + (cz
-        ? '<li>' + link('https://www.volby.cz/opendata/ps2025/ps2025_opendata.htm', sk ? 'Český statistický úřad' : 'Czech Statistical Office') + ': ' + (sk ? 'volby do Poslanecké sněmovny 2025 a nezaměstnanost podle obcí (prosinec 2024, z dat Úřadu práce ČR)' : '2025 parliamentary election and unemployment by municipality (December 2024, from Labour Office data)') + '</li>'
-        : '<li>' + link('https://volby.statistics.sk/nrsr/nrsr2023/', pick(['Štatistický úrad SR', 'Statistical Office of the Slovak Republic'])) + ': ' + pick(['voľby do NR SR 2023', '2023 parliamentary election']) + '</li><li>' + link('https://www.upsvr.gov.sk/statistiky/mesacne-statistiky-miest-a-obci.html', pick(['Ústredie práce, sociálnych vecí a rodiny', 'Central Office of Labour, Social Affairs and Family'])) + ': ' + pick(['nezamestnanosť podľa obcí', 'unemployment by municipality']) + '</li><li>' + link('https://www.pozormedved.sk/aktualna-mapa-hlaseni/', pick(['Štátna ochrana prírody SR', 'State Nature Conservancy of the Slovak Republic'])) + ': ' + pick(['hlásenia medveďa', 'bear reports']) + '</li>') + '<li>' + wc + ' (CC BY 4.0): © ESA WorldCover project / ' + pick(['obsahuje upravené dáta Copernicus Sentinel (2021)', 'contains modified Copernicus Sentinel data (2021)']) + '</li><li>' + dem + ' (Mapzen; SRTM, EU-DEM): ' + pick(['nadmorská výška', 'elevation']) + '</li></ul>'
+        ? '<li>' + link('https://www.volby.cz/opendata/opendata.htm', sk ? 'Český statistický úřad' : 'Czech Statistical Office') + ': ' + (sk ? 'volby do Poslanecké sněmovny 2006 až 2025 a nezaměstnanost podle obcí (prosinec 2024, z dat Úřadu práce ČR)' : 'parliamentary elections 2006 to 2025 and unemployment by municipality (December 2024, from Labour Office data)') + '</li>'
+        : '<li>' + link('https://volby.statistics.sk/', pick(['Štatistický úrad SR', 'Statistical Office of the Slovak Republic'])) + ': ' + pick(['voľby do NR SR 2006 až 2023', 'parliamentary elections 2006 to 2023']) + '</li><li>' + link('https://www.upsvr.gov.sk/statistiky/mesacne-statistiky-miest-a-obci.html', pick(['Ústredie práce, sociálnych vecí a rodiny', 'Central Office of Labour, Social Affairs and Family'])) + ': ' + pick(['nezamestnanosť podľa obcí', 'unemployment by municipality']) + '</li><li>' + link('https://www.pozormedved.sk/aktualna-mapa-hlaseni/', pick(['Štátna ochrana prírody SR', 'State Nature Conservancy of the Slovak Republic'])) + ': ' + pick(['hlásenia medveďa', 'bear reports']) + '</li>') + '<li>' + wc + ' (CC BY 4.0): © ESA WorldCover project / ' + pick(['obsahuje upravené dáta Copernicus Sentinel (2021)', 'contains modified Copernicus Sentinel data (2021)']) + '</li><li>' + dem + ' (Mapzen; SRTM, EU-DEM): ' + pick(['nadmorská výška', 'elevation']) + '</li></ul>'
       + '<p class="fine">' + pick(['Nezávislý projekt. Nie je spojený so žiadnou hernou značkou ani jej vydavateľom. Dáta zostavené ', 'An independent project, not affiliated with any game brand or publisher. Data built ']) + map.meta.built + '.</p>';
     $('#about-box .x').onclick = () => $('#about-box').close();
   }
@@ -145,6 +176,7 @@ export function createUI(map, actions) {
     renderLegend();
     actions.lens(lens);
   };
+  $('#legend').onclick = pickYear;
   $('#lang').onclick = () => { setLang(getLang() === 'en' ? LANGS[0] : 'en'); renderStatic(); if (current) renderTile(current); actions.language(); };
   $('#about').onclick = () => $('#about-box').showModal();
   $('#about-box').onclick = (e) => e.target === e.currentTarget && e.currentTarget.close();

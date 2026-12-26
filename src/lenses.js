@@ -1,6 +1,7 @@
 import { REGION_COLORS } from './props.js';
 import { hash } from './data.js';
-import { COUNTRY, num, parkName, pick, regionName, t } from './i18n.js';
+import { NO_WINNER, color, currentYear, election, winner } from './elections.js';
+import { num, parkName, pick, regionName, t } from './i18n.js';
 
 const parse = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const ramp = (stops) => {
@@ -20,14 +21,6 @@ const CHANGE = ['#8c3b1f', '#d98d5b', '#f1ead9', '#6fb0a6', '#17635f'];
 const JOBS = ['#f3efdc', '#f0cf86', '#e08d4b', '#b8433a', '#5f1634'];
 const BEARS = ['#f0e3c4', '#dbb277', '#b57840', '#7c4524', '#3b1c10'];
 const NONE = [190, 182, 166];
-/** Order matches `parties` in the build: by national result. */
-export const PARTIES = COUNTRY === 'cz' ? [
-  ['ANO', '#3b3f9e'], ['SPOLU', '#35a7dd'], ['STAN', '#6aa84f'], ['Piráti', '#4a4a4a'], ['SPD', '#c98a2b'], ['Motoristé', '#d95f8f'], ['Stačilo!', '#b3262e'], ['Přísaha', '#7fd0c0'],
-] : [
-  ['Smer', '#b3262e'], ['Progresívne Slovensko', '#35a7dd'], ['Hlas', '#7d3a78'], ['OĽANO a priatelia', '#a3c644'], ['KDH', '#f1c232'], ['SaS', '#4f8a3a'],
-  ['SNS', '#28407f'], ['Republika', '#80603f'], ['Maďarská aliancia', '#e98a2b'], ['Demokrati', '#58c2b0'], ['Sme rodina', '#d977a8'],
-];
-export const partyOf = (m) => PARTIES[m.winner] ?? [m.winner === -2 ? t('tie') : m.winner === -3 ? t('otherParty') : t('noData'), '#beb6a6'];
 export const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n), 1) + ' %';
 export const percent = (n) => num(n, 1) + ' %';
 const muni = (map, x) => map.munis[x.muni];
@@ -56,10 +49,12 @@ export const LENSES = [
     legend: () => ({ bar: css(CHANGE), from: '−15 %', to: '+15 %', note: pick(['Zmena počtu obyvateľov obce od sčítania 2021 do konca roka 2025', 'Change in the population of the municipality from the 2021 census to the end of 2025']) }) },
   { id: 'jobs', name: ['Bez práce', 'Jobless'], alpha: 0.9, color: (x, m) => { const v = muni(m, x).pdu; return v === null ? NONE : ramp(JOBS)(Math.sqrt(v / 25)); }, value: (x, m) => { const v = muni(m, x).pdu; return t('pdu') + ': ' + (v === null ? t('noData') : percent(v)); },
     legend: (m) => ({ bar: css(JOBS), from: '0 %', to: '25 %+', note: pick(['Podiel dostupných uchádzačov o prácu na obyvateľoch vo veku 15 až 64 rokov, ', 'Job seekers ready to work as a share of residents aged 15 to 64, ']) + month(m.meta.unemployment) }) },
-  { id: 'vote', name: ['Voľby', 'Election'], alpha: 0.88, color: (x, m) => parse(partyOf(muni(m, x))[1]), value: (x, m) => { const o = muni(m, x); return partyOf(o)[0] + (o.winner >= 0 ? ' ' + percent(o.shares[o.winner]) : ''); },
+  { id: 'vote', name: ['Voľby', 'Election'], alpha: 0.88, color: (x, m) => parse(winner(muni(m, x)).color), value: (x, m) => { const w = winner(muni(m, x)); return w.name + (w.share === undefined ? '' : ' ' + percent(w.share)); },
     legend: (m) => {
-      const won = PARTIES.map((p, i) => [p[1], p[0] + ' (' + num(m.munis.filter((o) => o.winner === i).length) + ')', m.munis.filter((o) => o.winner === i).length]).filter((c) => c[2]).sort((a, b) => b[2] - a[2]);
-      return { ...chips([...won, ['#beb6a6', pick(['rovnosť alebo iná strana', 'tie or another party'])]]), note: pick(['Najsilnejšia strana v obci, voľby do NR SR 2023, a počet obcí. Farba nehovorí, koľko ľudí tam žije.', 'Strongest party in each municipality, 2023 parliamentary election, with the number of municipalities. Colour says nothing about how many people live there.']) };
+      const e = election(), wins = e.parties.map(() => 0);
+      for (const o of m.munis) { const w = e.of(o)?.winner; if (w >= 0) wins[w]++; }
+      const won = e.parties.map((p, i) => [color(p), p + ' (' + num(wins[i]) + ')', wins[i]]).filter((c) => c[2]).sort((a, b) => b[2] - a[2]);
+      return { year: currentYear(), ...chips([...won, [NO_WINNER, pick(['rovnosť alebo bez údajov', 'tie or no data'])]]), note: pick(['Najsilnejšia strana v obci a počet obcí. Farba nehovorí, koľko ľudí tam žije.', 'Strongest party in each municipality, with the number of municipalities. Colour says nothing about how many people live there.']) };
     } },
 ];
 

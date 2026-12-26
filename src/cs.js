@@ -13,7 +13,7 @@ export const CS = {
   'Zistené na poli': 'Zjištěno na poli', 'kostoly a modlitebne': 'kostely a modlitebny', 'pamiatky, múzeá, divadlá': 'památky, muzea, divadla', 'vysoké školy a výskum': 'vysoké školy a výzkum', 'priemysel': 'průmysl', 'vinice': 'vinice',
   'Výnosy': 'Výnosy', 'Wikipédia': 'Wikipedie', 'Zobraziť na mape': 'Zobrazit na mapě', 'Surovina': 'Surovina', 'Pamiatka': 'Památka', 'menej': 'méně', 'viac': 'více', 'mimo národného parku': 'mimo národní park',
   'Kliknite na ľubovoľné pole. Každé má 4 km na šírku a skutočné údaje.': 'Klikněte na libovolné pole. Každé je 4 km široké a obsahuje skutečné údaje.',
-  'Obec v číslach': 'Obec v číslech', 'Zmena počtu obyvateľov od 2021': 'Změna počtu obyvatel od 2021', 'Nezamestnanosť': 'Nezaměstnanost', 'Účasť vo voľbách 2023': 'Účast ve volbách 2025', 'Parlamentné voľby 2023': 'Sněmovní volby 2025',
+  'Obec v číslach': 'Obec v číslech', 'Zmena počtu obyvateľov od 2021': 'Změna počtu obyvatel od 2021', 'Nezamestnanosť': 'Nezaměstnanost', 'Účasť': 'Účast', 'Parlamentné voľby': 'Sněmovní volby', 'Rok volieb': 'Rok voleb', 'Staršie voľby sa nepodarilo načítať. Skúste to znova.': 'Starší volby se nepodařilo načíst. Zkuste to znovu.',
   'bez údajov': 'bez údajů', 'rovnosť hlasov': 'rovnost hlasů', 'iná strana': 'jiná strana',
   'Nahlásiť chybu': 'Nahlásit chybu', 'Vytvoriť kartu': 'Vytvořit kartu', 'Karta na zdieľanie': 'Karta ke sdílení', 'Stiahnuť obrázok': 'Stáhnout obrázek', 'Zdieľať': 'Sdílet', 'Kopírovať odkaz': 'Kopírovat odkaz', 'Odkaz skopírovaný': 'Odkaz zkopírován', 'Kopírovanie zlyhalo': 'Kopírování selhalo',
   'Dáta: © prispievatelia OpenStreetMap, Wikidata, ESA WorldCover. Výnosy sú herný vzorec.': 'Data: © přispěvatelé OpenStreetMap, Wikidata, ESA WorldCover. Výnosy jsou herní vzorec.',
@@ -30,8 +30,8 @@ export const CS = {
   'Ľudia na jednom poli, logaritmická stupnica': 'Lidé na jednom poli, logaritmická stupnice', 'Priemerná nadmorská výška poľa': 'Průměrná nadmořská výška pole', 'Podiel lesa na poli': 'Podíl lesa na poli', 'Podiel ornej pôdy na poli': 'Podíl orné půdy na poli',
   'Zmena počtu obyvateľov obce od sčítania 2021 do konca roka 2025': 'Změna počtu obyvatel obce od sčítání 2021 do začátku roku 2025. Od roku 2022 zahrnuje i lidi s dočasnou ochranou.',
   'Podiel dostupných uchádzačov o prácu na obyvateľoch vo veku 15 až 64 rokov, ': 'Podíl dosažitelných uchazečů o práci na obyvatelích ve věku 15 až 64 let. Novější údaje za obce úřady nezveřejňují. Stav: ',
-  'rovnosť alebo iná strana': 'rovnost, jiná strana nebo bez údajů',
-  'Najsilnejšia strana v obci, voľby do NR SR 2023, a počet obcí. Farba nehovorí, koľko ľudí tam žije.': 'Nejsilnější strana v obci, volby do Poslanecké sněmovny 2025, a počet obcí. Barva neříká, kolik lidí tam žije.',
+  'rovnosť alebo bez údajov': 'rovnost nebo bez údajů',
+  'Najsilnejšia strana v obci a počet obcí. Farba nehovorí, koľko ľudí tam žije.': 'Nejsilnější strana v obci a počet obcí. Barva neříká, kolik lidí tam žije.',
   'sk-SK': 'cs-CZ',
   // Report
   '**Čo je zle?**': '**Co je špatně?**', '**Ako to má byť? Ak viete, pridajte zdroj.**': '**Jak to má být? Pokud víte, přidejte zdroj.**', 'Pole: ': 'Pole: ', 'Dáta z: ': 'Data z: ', 'Na poli sa zobrazuje:': 'Na poli se zobrazuje:', 'Obec: ': 'Obec: ', 'Chyba na poli: ': 'Chyba na poli: ',
@@ -43,12 +43,10 @@ export const CS = {
 /** English texts that differ from the Slovak map. */
 export const EN = {
   'Hexlovensko: Slovakia as a strategy game map': 'Hexčesko: Czechia as a strategy game map', 'Whole of Slovakia': 'Whole of Czechia', ' in Slovakia': ' in Czechia', 'Prepnúť do slovenčiny': 'Přepnout do češtiny',
-  'Turnout in the 2023 election': 'Turnout in the 2025 election', '2023 parliamentary election': '2025 parliamentary election', 'Czechia': 'Slovakia',
+  'Czechia': 'Slovakia',
   'Bratislava and Košice are each shown as one unit.': 'Prague is shown as one unit.',
   'Change in the population of the municipality from the 2021 census to the end of 2025': 'Change in the population of the municipality from the 2021 census to the start of 2025. From 2022 it includes people under temporary protection.',
   'Job seekers ready to work as a share of residents aged 15 to 64, ': 'Job seekers ready to work as a share of residents aged 15 to 64. No newer figures per municipality are published. As of ',
-  'tie or another party': 'tie, another party or no data',
-  'Strongest party in each municipality, 2023 parliamentary election, with the number of municipalities. Colour says nothing about how many people live there.': 'Strongest party in each municipality, 2025 parliamentary election, with the number of municipalities. Colour says nothing about how many people live there.',
 };
 export const ABOUT_CS = '<p>Česko nakreslené jako mapa z tahové strategické hry. Terén, lesy, pole, řeky, silnice, sídla i hranice vycházejí z otevřených dat. Jedno pole je 4 km široké a má plochu asi 13,9 km².</p>'
   + '<h2>Ovládání</h2><p>Tažením posouváte mapu, kolečkem nebo dvěma prsty přibližujete, pravým tlačítkem otáčíte. Klávesy: šipky nebo WASD posun, + a − přiblížení, G mřížka, Esc zavřít.</p>'

@@ -28,7 +28,7 @@ SELECT ?m ?pop ?d WHERE {
 /** Population on one day, by Wikidata id. */
 export const populationOn = (day) => new Map(readRaw('wd-population-history.json').results.bindings.filter((b) => b.d.value.startsWith(day)).map((b) => [b.m.value.split('/').pop(), +b.pop.value]));
 
-export function csv(name) {
+export function csv(name, comma = ',') {
   const rows = [];
   let row = [], cell = '', quoted = false;
   const text = new TextDecoder().decode(fs.readFileSync(rawPath(name))); // drops the byte order mark
@@ -36,7 +36,7 @@ export function csv(name) {
     const c = text[i];
     if (quoted) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += c; i++; } else quoted = false; }
     else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === comma) { row.push(cell); cell = ''; }
     else if (c === '\n') { row.push(cell.trim()); rows.push(row); row = []; cell = ''; }
     else cell += c;
   }
@@ -67,8 +67,8 @@ function xlsx(name, sheet) {
     Object.fromEntries([...row.matchAll(/<c r="([A-Z]+)\d+"([^>]*)><v>([^<]*)<\/v>/g)].map(([, col, attrs, v]) => [col, attrs.includes('t="s"') ? strings[v] : v])));
 }
 
-const slug = (s) => s.normalize('NFD').replace(/[^\p{L}\d]/gu, '').toLowerCase();
-const cityOf = (name) => name.match(/^(Bratislava|Košice)\s*-/)?.[1];
+export const slug = (s) => s.normalize('NFD').replace(/[^\p{L}\d]/gu, '').toLowerCase();
+export const cityOf = (name) => name.match(/^(Bratislava|Košice)\s*-/)?.[1];
 
 /** Adds change (%), pdu (%), turnout (%), shares (% per party) and winner to each municipality. Returns the parties. */
 export function addStatistics(munis) {

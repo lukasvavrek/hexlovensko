@@ -93,6 +93,11 @@ dd { margin: 0; }
 #lenses button[aria-pressed=true] { background: var(--chalk); color: var(--wood); }
 #mini { position: fixed; right: 14px; bottom: 14px; width: 250px; z-index: 3; padding: 6px; background: #d9c7a0; border: 6px solid var(--wood); border-radius: 6px; box-shadow: var(--shadow); cursor: crosshair; touch-action: none; }
 #legend { position: fixed; right: 274px; bottom: 14px; z-index: 3; width: 250px; padding: 10px 14px 12px; background: var(--wood); border-radius: 6px; box-shadow: var(--shadow); font-size: 15px; }
+.years { display: flex; gap: 3px; margin: 4px 0 8px; }
+.years button { flex: 1; padding: 4px 0 3px; border-radius: 3px; border-bottom: 4px solid var(--won, transparent); background: var(--wood-2); font-size: 14px; line-height: 1.2; }
+.years button:hover { background: var(--wood-3); }
+.years button[aria-pressed=true] { background: var(--chalk); color: var(--wood); }
+.turnout { margin-top: 6px; color: var(--dim); }
 #legend h2 { font: 700 17px/1.2 var(--serif); margin-bottom: 6px; }
 #legend .bar { height: 12px; border-radius: 3px; }
 #legend .ends { display: flex; justify-content: space-between; }
