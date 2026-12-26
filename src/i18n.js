@@ -1,6 +1,11 @@
-export const LANGS = ['sk', 'en'];
-let lang = localStorage.getItem('lang') ?? (/^(sk|cs)/.test(navigator.language) ? 'sk' : 'en');
-if (!LANGS.includes(lang)) lang = 'sk';
+import { CS, EN } from './cs.js';
+
+/** The page says which country it shows: <html data-country="cz">. */
+export const COUNTRY = document.documentElement.dataset.country;
+export const NATIVE = COUNTRY === 'cz' ? 'cs' : 'sk';
+export const LANGS = [NATIVE, 'en'];
+const saved = localStorage.getItem('lang');
+let lang = (saved ? saved === 'en' : !/^(sk|cs)/.test(navigator.language)) ? 'en' : NATIVE;
 export const getLang = () => lang;
 export function setLang(next) { lang = next; localStorage.setItem('lang', next); document.documentElement.lang = next; }
 
@@ -23,14 +28,21 @@ const T = {
   resource: ['Surovina', 'Resource'], landmark: ['Pamiatka', 'Landmark'], legendLow: ['menej', 'less'], legendHigh: ['viac', 'more'], noPark: ['mimo národného parku', 'outside national parks'],
   inNumbers: ['Obec v číslach', 'The municipality in numbers'], change: ['Zmena počtu obyvateľov od 2021', 'Population change since 2021'], pdu: ['Nezamestnanosť', 'Unemployment'], turnout: ['Účasť vo voľbách 2023', 'Turnout in the 2023 election'],
   bears: ['Hlásenia medveďa v okrese', 'Bear reports in the district'], election: ['Parlamentné voľby 2023', '2023 parliamentary election'], noData: ['bez údajov', 'no data'], tie: ['rovnosť hlasov', 'tie'], otherParty: ['iná strana', 'another party'],
+  other: ['Česko', 'Czechia'],
   report: ['Nahlásiť chybu', 'Report a mistake'], share: ['Vytvoriť kartu', 'Make a card'], shareTitle: ['Karta na zdieľanie', 'Card to share'],
   download: ['Stiahnuť obrázok', 'Download image'], send: ['Zdieľať', 'Share'], copy: ['Kopírovať odkaz', 'Copy link'], copied: ['Odkaz skopírovaný', 'Link copied'], copyFailed: ['Kopírovanie zlyhalo', 'Copying failed'],
   cardCredit: ['Dáta: © prispievatelia OpenStreetMap, Wikidata, ESA WorldCover. Výnosy sú herný vzorec.', 'Data: © OpenStreetMap contributors, Wikidata, ESA WorldCover. Yields are a game formula.'],
   pick: ['Kliknite na ľubovoľné pole. Každé má 4 km na šírku a skutočné údaje.', 'Click any tile. Each one is 4 km wide and holds real data.'],
 };
-export const t = (k) => { const v = T[k]; if (!v) throw new Error('missing text ' + k); return v[LANGS.indexOf(lang)]; };
-export const pick = (pair) => pair[LANGS.indexOf(lang)];
-export const num = (n, digits = 0) => n.toLocaleString(lang === 'sk' ? 'sk-SK' : 'en-GB', { maximumFractionDigits: digits });
+/** Text for the current language from a [Slovak, English] pair. The Czech map swaps in its own wording. */
+export const pick = ([sk, en]) => {
+  if (COUNTRY !== 'cz') return lang === 'en' ? en : sk;
+  if (lang === 'en') return EN[en] ?? en;
+  if (!(sk in CS)) console.error('missing Czech text: ' + sk);
+  return CS[sk] ?? sk;
+};
+export const t = (k) => { const v = T[k]; if (!v) throw new Error('missing text ' + k); return pick(v); };
+export const num = (n, digits = 0) => n.toLocaleString(pick(['sk-SK', 'en-GB']), { maximumFractionDigits: digits });
 
 export const YIELDS = [
   { id: 'food', name: ['Potrava', 'Food'], color: '#8fbf4d' },
@@ -45,19 +57,22 @@ export const RESOURCE_NAMES = {
   magnesite: ['Magnezit', 'Magnesite'], talc: ['Mastenec', 'Talc'], coal: ['Uhlie', 'Coal'], oil: ['Ropa', 'Oil'], gas: ['Zemný plyn', 'Natural gas'], uranium: ['Urán', 'Uranium'],
   antimony: ['Antimón', 'Antimony'], zeolite: ['Zeolit', 'Zeolite'], thermal: ['Termálna voda', 'Thermal water'], horses: ['Kone', 'Horses'], sheep: ['Ovce a syr', 'Sheep and cheese'],
   mineral: ['Minerálna voda', 'Mineral water'], sugar: ['Cukor', 'Sugar'], wine: ['Víno', 'Wine'],
+  hops: ['Chmeľ', 'Hops'], beer: ['Pivo', 'Beer'], glass: ['Sklo', 'Glass'], carp: ['Kapre', 'Carp'], garnet: ['Granát', 'Garnet'], lithium: ['Lítium', 'Lithium'],
 };
 export const LANDMARK_NAMES = {
   unesco: ['Svetové dedičstvo UNESCO', 'UNESCO World Heritage'], church: ['Kostol', 'Church'], castle: ['Hrad alebo zámok', 'Castle'], nature: ['Prírodný div', 'Natural wonder'],
   culture: ['Kultúra a história', 'Culture and history'], power: ['Elektráreň', 'Power plant'], factory: ['Priemysel', 'Industry'], airport: ['Letisko', 'Airport'],
 };
-const REGION_EN = { SK010: 'Bratislava Region', SK021: 'Trnava Region', SK022: 'Trenčín Region', SK023: 'Nitra Region', SK031: 'Žilina Region', SK032: 'Banská Bystrica Region', SK041: 'Prešov Region', SK042: 'Košice Region' };
-export const regionName = (r) => (lang === 'sk' ? r.sk : REGION_EN[r.code]);
-const PARK_EN = { 'Nízke Tatry': 'Low Tatras', 'Slovenský kras': 'Slovak Karst', Poloniny: 'Poloniny', 'Slovenský raj': 'Slovak Paradise', 'Veľká Fatra': 'Veľká Fatra', 'Muránska planina': 'Muránska planina', 'Malá Fatra': 'Malá Fatra' };
+const REGION_EN = { SK010: 'Bratislava Region', SK021: 'Trnava Region', SK022: 'Trenčín Region', SK023: 'Nitra Region', SK031: 'Žilina Region', SK032: 'Banská Bystrica Region', SK041: 'Prešov Region', SK042: 'Košice Region',
+  CZ010: 'Prague', CZ020: 'Central Bohemian Region', CZ031: 'South Bohemian Region', CZ032: 'Plzeň Region', CZ041: 'Karlovy Vary Region', CZ042: 'Ústí nad Labem Region', CZ051: 'Liberec Region', CZ052: 'Hradec Králové Region', CZ053: 'Pardubice Region', CZ063: 'Vysočina Region', CZ064: 'South Moravian Region', CZ071: 'Olomouc Region', CZ072: 'Zlín Region', CZ080: 'Moravian-Silesian Region' };
+export const regionName = (r) => (lang !== 'en' ? r.sk : REGION_EN[r.code]);
+const PARK_EN = { 'Nízke Tatry': 'Low Tatras', 'Slovenský kras': 'Slovak Karst', Poloniny: 'Poloniny', 'Slovenský raj': 'Slovak Paradise', 'Veľká Fatra': 'Veľká Fatra', 'Muránska planina': 'Muránska planina', 'Malá Fatra': 'Malá Fatra', 'České Švýcarsko': 'Bohemian Switzerland', Šumava: 'Šumava', Podyjí: 'Podyjí' };
 export const parkName = (sk) => {
-  if (lang === 'sk') return sk;
+  if (lang !== 'en') return sk;
+  if (sk.startsWith('Krkonoš')) return 'Krkonoše National Park';
   if (sk.startsWith('Pienin')) return 'Pieniny National Park';
   if (sk.startsWith('Tatran')) return 'Tatra National Park';
-  return PARK_EN[sk.replace('Národný park ', '')] + ' National Park';
+  return PARK_EN[sk.replace(/Národn[ýí] park /, '')] + ' National Park';
 };
 export function terrainName(tile) {
   if (tile.base === 4) return pick(['Jazero alebo nádrž', 'Lake or reservoir']);

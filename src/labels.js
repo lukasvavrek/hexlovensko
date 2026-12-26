@@ -20,7 +20,7 @@ export function createLabels(map, height, layer) {
   };
   for (const m of map.munis.filter((m) => m.town).sort((a, b) => b.pop - a.pop)) {
     const far = m.pop > 45000 ? 999 : m.pop > 18000 ? 62 : m.pop > 8000 ? 40 : 26;
-    const cls = 'banner' + (m.name === 'Bratislava' ? ' capital' : '') + (m.pop > 45000 ? ' big' : '');
+    const cls = 'banner' + (m.name === map.meta.capital ? ' capital' : '') + (m.pop > 45000 ? ' big' : '');
     const it = add(m.tile, cls, '<b style="background:' + REGION_COLORS[m.tile.region] + '">' + citySize(m.pop) + '</b><span>' + m.name + '</span>', m.pop, far, 0.3, -0.24);
     it.muni = m;
   }

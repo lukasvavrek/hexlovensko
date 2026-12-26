@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "data": "node pipeline/1-fetch-vectors.mjs && node pipeline/2-fetch-rasters.mjs && node pipeline/3-build.mjs"
+    "data": "node pipeline/1-fetch-vectors.mjs && node pipeline/2-fetch-rasters.mjs && node pipeline/3-build.mjs",
+    "data:cz": "node pipeline/1-fetch-vectors.mjs cz && node pipeline/2-fetch-rasters.mjs cz && node pipeline/3-build.mjs cz"
   },
   "type": "module",
   "dependencies": {

@@ -1,6 +1,6 @@
 import { REGION_COLORS } from './props.js';
 import { hash } from './data.js';
-import { num, parkName, pick, regionName, t } from './i18n.js';
+import { COUNTRY, num, parkName, pick, regionName, t } from './i18n.js';
 
 const parse = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const ramp = (stops) => {
@@ -21,7 +21,9 @@ const JOBS = ['#f3efdc', '#f0cf86', '#e08d4b', '#b8433a', '#5f1634'];
 const BEARS = ['#f0e3c4', '#dbb277', '#b57840', '#7c4524', '#3b1c10'];
 const NONE = [190, 182, 166];
 /** Order matches `parties` in the build: by national result. */
-export const PARTIES = [
+export const PARTIES = COUNTRY === 'cz' ? [
+  ['ANO', '#3b3f9e'], ['SPOLU', '#35a7dd'], ['STAN', '#6aa84f'], ['Piráti', '#4a4a4a'], ['SPD', '#c98a2b'], ['Motoristé', '#d95f8f'], ['Stačilo!', '#b3262e'], ['Přísaha', '#7fd0c0'],
+] : [
   ['Smer', '#b3262e'], ['Progresívne Slovensko', '#35a7dd'], ['Hlas', '#7d3a78'], ['OĽANO a priatelia', '#a3c644'], ['KDH', '#f1c232'], ['SaS', '#4f8a3a'],
   ['SNS', '#28407f'], ['Republika', '#80603f'], ['Maďarská aliancia', '#e98a2b'], ['Demokrati', '#58c2b0'], ['Sme rodina', '#d977a8'],
 ];
@@ -32,6 +34,9 @@ const muni = (map, x) => map.munis[x.muni];
 const day = (iso) => new Date(iso + 'T12:00').toLocaleDateString(pick(['sk-SK', 'en-GB']), { day: 'numeric', month: 'long', year: 'numeric' });
 const month = (ym) => new Date(ym + '-15').toLocaleDateString(pick(['sk-SK', 'en-GB']), { month: 'long', year: 'numeric' });
 const chips = (list) => ({ chips: list });
+
+/** Bear reports exist for Slovakia only. */
+export const lensesFor = (map) => LENSES.filter((l) => l.id !== 'bears' || map.meta.bears);
 
 /** Each lens gives a tile colour [r, g, b] or null, and a legend. `value` is the line shown in the tooltip. */
 export const LENSES = [

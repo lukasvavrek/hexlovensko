@@ -2,11 +2,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, rawPath, readRaw } from './lib.mjs';
-import { BEARS, LANDMARKS, RESOURCES, RIVERS } from './curated.mjs';
-import { UNEMPLOYMENT_MONTH, addStatistics } from './statistics.mjs';
+import { COUNTRY, COUNTRY_ID } from './countries.mjs';
+import { populationOn } from './statistics.mjs';
 
-// --- Projection: Lambert azimuthal equal-area, kilometres, centred on Slovakia ---
-const D = Math.PI / 180, EARTH = 6371.0088, LAT0 = 48.7 * D, LON0 = 19.7 * D;
+const cz = COUNTRY_ID === 'cz';
+const { BEARS, LANDMARKS, RESOURCES, RIVERS } = await import(cz ? './curated-cz.mjs' : './curated.mjs');
+const { UNEMPLOYMENT_MONTH, addStatistics, districtNames } = await import(cz ? './statistics-cz.mjs' : './statistics.mjs');
+
+// --- Projection: Lambert azimuthal equal-area, kilometres, centred on the country ---
+const D = Math.PI / 180, EARTH = 6371.0088, LAT0 = COUNTRY.center[0] * D, LON0 = COUNTRY.center[1] * D;
 const project = (lon, lat) => {
   const p = lat * D, l = lon * D - LON0;
   const k = Math.sqrt(2 / (1 + Math.sin(LAT0) * Math.sin(p) + Math.cos(LAT0) * Math.cos(p) * Math.cos(l)));
@@ -48,7 +52,7 @@ const landcover = (lon, lat) => {
 };
 
 // --- Analysis raster: 200 m cells over the whole map ---
-const CELL = 0.2, X0 = -245, Y0 = -145, GW = 2450, GH = 1350;
+const CELL = 0.2, { x0: X0, y0: Y0, w: GW, h: GH } = COUNTRY.grid;
 const raster = () => new Int16Array(GW * GH).fill(-1);
 function fill(grid, rings, value) {
   const rows = new Map();
@@ -78,13 +82,14 @@ const ringsOf = (rel) => rel.members.filter((m) => m.type === 'way' && m.geometr
 const countryGrid = raster(), regionGrid = raster(), districtGrid = raster(), muniGrid = raster(), parkGrid = raster();
 fill(countryGrid, ringsOf(readRaw('country.json').elements[0]), 1);
 
-const regions = readRaw('regions.json').elements.map((e) => ({ code: e.tags.ref, sk: e.tags.name, q: e.tags.wikidata, e }))
+const regions = readRaw('regions.json').elements.map((e) => ({ code: cz ? e.tags['ref:nuts'] : e.tags.ref, sk: e.tags.name, q: e.tags.wikidata, e }))
   .sort((a, b) => a.code.localeCompare(b.code));
+const capitalRings = cz && ringsOf(regions.find((r) => r.sk === COUNTRY.capital).e);
 regions.forEach((r, i) => { fill(regionGrid, ringsOf(r.e), i); delete r.e; });
 
 // The city districts of Bratislava and Košice are shown as one unit each.
 const districts = [];
-for (const e of readRaw('districts.json').elements) {
+for (const e of cz ? [] : readRaw('districts.json').elements) {
   if (!e.tags.ref?.startsWith('SK')) continue;
   const name = e.tags.name.replace('okres ', '').replace(/^(Bratislava|Košice) [IV]+$/, '$1');
   let i = districts.findIndex((d) => d.sk === name);
@@ -93,24 +98,33 @@ for (const e of readRaw('districts.json').elements) {
 }
 
 const parks = [];
-for (const e of [...readRaw('parks.json').elements, ...readRaw('parks2.json').elements]) {
-  if (e.tags.boundary !== 'national_park' && !/^(Národný park|.*národný park$)/.test(e.tags.name)) continue;
+for (const e of [...readRaw('parks.json').elements, ...(cz ? [] : readRaw('parks2.json').elements)]) {
+  if (e.tags.boundary !== 'national_park' && !/^(Národn[ýí] park|.*národn[ýí] park$)/.test(e.tags.name)) continue;
   if (/pásmo|geomorph/.test(e.tags.name)) continue;
   const i = parks.push({ sk: e.tags.name.replace(/^NP /, 'Národný park ') }) - 1;
   fill(parkGrid, ringsOf(e), i);
 }
 
 // --- Municipalities: Wikidata population joined to OSM boundaries ---
-const munis = [], byQ = new Map();
+const munis = [], byQ = new Map(), people = cz && populationOn(COUNTRY.population);
 for (const b of readRaw('wd-municipalities.json').results.bindings) {
   const q = b.m.value.split('/').pop();
   if (byQ.has(q) || !b.pop) continue;
-  const [lon, lat] = b.coord.value.slice(6, -1).split(' ').map(Number);
-  const m = { q, sk: b.skLabel?.value ?? b.enLabel?.value, pop: +b.pop.value, lon, lat, xy: project(lon, lat), built: 0 };
+  if (!b.coord && !COUNTRY.spots?.[q]) { console.log('no coordinates', b.skLabel?.value, q); continue; }
+  const [lon, lat] = COUNTRY.spots?.[q] ?? b.coord.value.slice(6, -1).split(' ').map(Number);
+  const m = { q, sk: b.skLabel?.value ?? b.enLabel?.value, pop: people ? people.get(q) ?? 0 : +b.pop.value, lon, lat, xy: project(lon, lat), built: 0 };
   byQ.set(q, m);
   munis.push(m);
 }
 munis.sort((a, b) => b.pop - a.pop);
+const lauNames = cz && districtNames(), lauIndex = new Map();
+function districtOf(code) {
+  if (!lauIndex.has(code)) {
+    if (!lauNames.has(code)) throw new Error('unknown district ' + code);
+    lauIndex.set(code, districts.push({ sk: lauNames.get(code), region: regions.findIndex((r) => code.startsWith(r.code)) }) - 1);
+  }
+  return lauIndex.get(code);
+}
 let unmatched = [];
 for (const e of readRaw('municipalities.json').elements) {
   let i = munis.indexOf(byQ.get(e.tags.wikidata));
@@ -120,27 +134,53 @@ for (const e of readRaw('municipalities.json').elements) {
   }
   if (i < 0) { unmatched.push(e.tags.name); continue; }
   munis[i].polygon = true;
-  munis[i].code = e.tags.ref;
+  munis[i].code = cz ? e.tags.ref.slice(6) : e.tags.ref;
+  if (cz) munis[i].lau = e.tags.ref.slice(0, 6);
   munis[i].sk ??= e.tags.name;
-  fill(muniGrid, ringsOf(e), i);
+  const rings = ringsOf(e);
+  fill(muniGrid, rings, i);
+  if (cz) fill(districtGrid, rings, districtOf(munis[i].lau));
+}
+if (cz) {
+  // Prague is mapped as a region only.
+  const i = munis.findIndex((m) => m.sk === COUNTRY.capital);
+  Object.assign(munis[i], { polygon: true, code: '554782', lau: 'CZ0100' });
+  fill(muniGrid, capitalRings, i);
+  fill(districtGrid, capitalRings, districtOf('CZ0100'));
+  // Wikidata also lists a few municipalities that no longer exist.
+  for (let k = munis.length; k--; ) if (!munis[k].polygon) {
+    if (munis[k].pop) throw new Error('no boundary for ' + munis[k].sk);
+    if (k !== munis.length - 1) muniGrid.forEach((v, c) => { if (v > k) muniGrid[c] = v - 1; });
+    console.log('dropped', munis.splice(k, 1)[0].sk);
+  }
+  for (const m of munis) m.sk = m.sk[0].toUpperCase() + m.sk.slice(1);
 }
 const towns = readRaw('places.json').elements.map((e) => ({ name: e.tags.name, q: e.tags.wikidata, place: e.tags.place, xy: project(e.lon, e.lat) }));
 for (const t of towns) {
-  const m = byQ.get(t.q) ?? munis.find((m) => m.sk === t.name);
+  // Czech names repeat a lot, so there only the Wikidata id counts.
+  const m = byQ.get(t.q) ?? (cz ? null : munis.find((m) => m.sk === t.name));
   if (m) { m.town = true; m.xy = t.xy; } else unmatched.push('town ' + t.name);
+}
+if (cz) {
+  const list = new Set(readRaw('wd-towns.json').results.bindings.map((b) => b.m.value.split('/').pop()));
+  for (const m of munis) m.town = list.has(m.q) || m.sk === COUNTRY.capital;
+  console.log('towns', munis.filter((m) => m.town).length);
 }
 for (const m of munis) if (!m.sk) throw new Error('municipality without a name: ' + m.q);
 const parties = addStatistics(munis);
-if (Object.values(BEARS.reports).reduce((a, b) => a + b) !== BEARS.total) throw new Error('bear reports do not add up');
-for (const [name, n] of Object.entries(BEARS.reports)) {
-  const d = districts.find((d) => d.sk === name);
-  if (!d) throw new Error('unknown district ' + name);
-  d.bears = n;
+if (BEARS) {
+  if (Object.values(BEARS.reports).reduce((a, b) => a + b) !== BEARS.total) throw new Error('bear reports do not add up');
+  for (const [name, n] of Object.entries(BEARS.reports)) {
+    const d = districts.find((d) => d.sk === name);
+    if (!d) throw new Error('unknown district ' + name);
+    d.bears = n;
+  }
 }
 // Košice and Bratislava boundaries are mapped as city relations, not as municipalities.
-const cityOf = districts.map((d) => munis.findIndex((m) => (d.sk === 'Bratislava' || d.sk === 'Košice') && m.sk === d.sk));
+const cityOf = districts.map((d) => munis.findIndex((m) => COUNTRY.cities.includes(d.sk) && m.sk === d.sk));
 
 // --- Aggregate cells into tiles ---
+const BOX = COUNTRY.bbox;
 const tiles = new Map();
 const tileAt = (q, r) => {
   const k = key(q, r);
@@ -150,7 +190,7 @@ const tileAt = (q, r) => {
 for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
   const x = X0 + (i + 0.5) * CELL, y = Y0 + (j + 0.5) * CELL, c = j * GW + i;
   const [lon, lat] = unproject(x, y);
-  if (lon < 16.05 || lon > 23.35 || lat < 47.15 || lat > 50.15) continue;
+  if (lon < BOX[0] + 0.05 || lon > BOX[2] - 0.05 || lat < BOX[1] + 0.05 || lat > BOX[3] - 0.05) continue;
   const t = tileAt(...hexAt(x, y));
   t.n++;
   t.elev.push(elevation(lon, lat));
@@ -201,9 +241,9 @@ for (const [file, field] of [['industry.json', 'industry'], ['vineyards.json', '
     const pts = line(e.geometry), t = homeAt(...pts[0]);
     if (t) t[field] += area(pts);
   }
-for (const e of readRaw('peaks.json').elements) {
+for (const e of [...readRaw('peaks.json').elements, ...(COUNTRY.summits ?? [])]) {
   const ele = parseFloat(e.tags.ele), t = homeAt(...point(e));
-  if (t && ele < 2656 && !(t.peak?.ele >= ele)) t.peak = { name: e.tags['name:sk'] ?? e.tags.name, ele: Math.round(ele) };
+  if (t && ele <= COUNTRY.top && !(t.peak?.ele >= ele)) t.peak = { name: e.tags['name:' + COUNTRY.wiki] ?? e.tags.name, ele: Math.round(ele) };
 }
 
 // --- Keep home tiles and a margin of neighbours ---
@@ -261,8 +301,8 @@ function route(from, goals, cost, limit = 400) {
   return null;
 }
 const riverWays = new Map();
-for (const e of [...readRaw('rivers.json').elements, ...readRaw('danube.json').elements]) {
-  const names = [e.tags['name:sk'], ...(e.tags.name ?? '').split(/\s*[/]\s*|\s+-\s+/)].filter(Boolean);
+for (const e of [...readRaw('rivers.json').elements, ...(cz ? [] : readRaw('danube.json').elements)]) {
+  const names = [e.tags['name:' + COUNTRY.wiki], ...(e.tags.name ?? '').split(/\s*[/]\s*|\s+-\s+/)].filter(Boolean);
   if (!riverWays.has(e.id)) riverWays.set(e.id, { names, pts: line(e.geometry) });
 }
 const rivers = [];
@@ -401,7 +441,7 @@ const landmarks = LANDMARKS.map(([type, ref, sk, en, skText, enText, lat, lon]) 
   const p = resolve(ref), t = nearestHome(...(lat ? project(lon, lat) : p.xy));
   if (type === 'factory' || type === 'power') t.plant = true;
   if (type === 'castle' || type === 'unesco' || type === 'culture') t.culture++;
-  return { type, sk, en, skText, enText, q: p.q, at: [t.q, t.r] };
+  return { type, [COUNTRY.wiki]: sk, en, [COUNTRY.wiki + 'Text']: skText, enText, q: p.q, at: [t.q, t.r] };
 });
 const resources = RESOURCES.map(([type, name, lat, lon, near]) => {
   const m = muniNamed(near ?? name);
@@ -441,7 +481,7 @@ const seats = new Map();
 munis.forEach((m, i) => { const t = nearestHome(...m.xy); m.tile = t; if (!seats.has(t)) seats.set(t, []); seats.get(t).push(i); });
 const r2 = (v) => Math.round(v * 100);
 const out = {
-  meta: { built: new Date().toISOString().slice(0, 10), population: '2025-12-31', unemployment: UNEMPLOYMENT_MONTH, bears: BEARS.date, hexKm: W, lat0: 48.7, lon0: 19.7 },
+  meta: { built: new Date().toISOString().slice(0, 10), country: COUNTRY_ID, capital: COUNTRY.capital, population: COUNTRY.population, unemployment: UNEMPLOYMENT_MONTH, bears: BEARS?.date, hexKm: W, lat0: COUNTRY.center[0], lon0: COUNTRY.center[1] },
   regions: regions.map(({ code, sk, q }) => ({ code, sk, q })),
   districts, parks: parks.map((p) => p.sk),
   // [q, r, mean m, max m, relief class, base, cover, forest %, crop %, grass %, built %, water %]
@@ -459,7 +499,7 @@ const out = {
   parties: parties.map((p) => p.share),
 };
 out.munis = usedMunis.map((m) => [m.sk, m.q, m.pop, m.town ? 1 : 0, m.tile.q, m.tile.r, m.change, m.pdu, m.turnout, m.winner, m.shares]);
-const file = path.join(ROOT, 'public/map.json');
+const file = path.join(ROOT, COUNTRY.out);
 fs.writeFileSync(file, JSON.stringify(out));
 
 const home = list.filter((t) => t.home), tally = (f) => home.reduce((a, t) => ((a[f(t)] = (a[f(t)] ?? 0) + 1), a), {});
@@ -469,6 +509,6 @@ console.log('unmatched', unmatched.length, unmatched.slice(0, 40).join(', '), '|
 console.log('rivers', rivers.map((r) => r.name + ':' + r.path.length).join(' '));
 console.log('roads', Object.entries(nets).map(([k, e]) => k + ':' + e.length).join(' '));
 const stack = {};
-for (const f of [...landmarks, ...resources]) (stack[f.at] ??= []).push(f.sk ?? f.type + ' ' + f.place);
+for (const f of [...landmarks, ...resources]) (stack[f.at] ??= []).push(f.en ?? f.type + ' ' + f.place);
 console.log('shared tiles', Object.values(stack).filter((s) => s.length > 1).map((s) => s.join(' + ')).join(' | '));
 console.log('yield max', [0, 1, 2, 3, 4, 5].map((i) => Math.max(...home.map((t) => t.yields[i]))));

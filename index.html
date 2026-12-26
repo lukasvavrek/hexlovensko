@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="sk">
+<html lang="sk" data-country="sk" data-map="./map.json">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,7 +10,7 @@
   <meta property="og:title" content="Hexlovensko">
   <meta property="og:description" content="Slovensko ako mapa strategickej hry, postavená na skutočných dátach.">
   <meta property="og:image" content="https://lukasvavrek.github.io/hexlovensko/og.jpg">
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
 </head>
 <body>
   <canvas id="map"></canvas>
@@ -23,6 +23,7 @@
       <input id="q" type="search" role="combobox" autocomplete="off" spellcheck="false" aria-controls="results" aria-expanded="false">
       <ul id="results" role="listbox" hidden></ul>
     </div>
+    <a id="other" href="./cz/"></a>
     <button type="button" id="lang"></button>
     <button type="button" id="about"></button>
   </header>

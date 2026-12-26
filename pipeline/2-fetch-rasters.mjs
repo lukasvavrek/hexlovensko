@@ -2,9 +2,10 @@
 import fs from 'node:fs';
 import { PNG } from 'pngjs';
 import { fromUrl } from 'geotiff';
+import { COUNTRY } from './countries.mjs';
 import { cached, get, rawPath } from './lib.mjs';
 
-const BBOX = [16.0, 47.1, 23.4, 50.2];
+const BBOX = COUNTRY.bbox;
 
 // Elevation: one Int16 mosaic in web mercator at zoom 10, about 100 m per pixel.
 const Z = 10;
@@ -36,8 +37,8 @@ await cached('dem.bin', async () => {
 });
 
 // Land cover: read a COG overview of each 3 x 3 degree tile, about 80 m per pixel.
-for (const lat of [45, 48]) for (const lon of [15, 18, 21]) {
-  const id = `N${lat}E0${lon}`;
+for (const lat of COUNTRY.cover.lat) for (const lon of COUNTRY.cover.lon) {
+  const id = `N${lat}E${String(lon).padStart(3, '0')}`;
   await cached(`wc-${id}.bin`, async () => {
     const tiff = await fromUrl(`https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_${id}_Map.tif`);
     const count = await tiff.getImageCount();

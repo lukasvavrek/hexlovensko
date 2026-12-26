@@ -1,19 +1,24 @@
 # Hexlovensko
 
-Slovakia drawn as the hex map of a turn-based strategy game, built from open data. A static website: no server, no keys, no tracking. Slovak by default, with an English switch.
+Slovakia drawn as the hex map of a turn-based strategy game, built from open data. A static website: no server, no keys, no tracking. Slovak by default, with an English switch. Czechia is a second page at `/cz/`, in Czech and English, from the same code.
 
 ## Commands
 
 - `npm install`, then `npm run dev`: local site.
 - `npm run build`: static site in `dist/`. Paths are relative, so it runs at a domain root or in a subfolder.
 - `npm run data`: download the sources again and rebuild `public/map.json`. Downloads are cached in `data/raw/` (about 500 MB, not in git). Delete a file there to refresh it. To rebuild from the cache only, run `node pipeline/3-build.mjs`.
+- `npm run data:cz`: the same for Czechia, into `data/raw/cz/` and `public/map-cz.json`. Every pipeline script takes `cz` as its argument.
 
 ## Layout
 
 - `pipeline/`: 1 fetches vectors (OSM Overpass, Wikidata, Slovak Wikipedia), 2 fetches rasters (elevation, land cover), 3 turns them into tiles.
-- `pipeline/curated.mjs`: the hand-written part. Landmarks, resources, and the list of rivers to draw. Coordinates are looked up, not typed, unless a row gives them.
+- `pipeline/countries.mjs`: what differs per country, such as the map centre, the grid and the population date.
+- `pipeline/curated.mjs`, `curated-cz.mjs`: the hand-written part. Landmarks, resources, and the list of rivers to draw. Coordinates are looked up, not typed, unless a row gives them.
 - `pipeline/statistics.mjs`: election, unemployment and population change per municipality, joined by the six-digit municipality code. To move to a newer month, change `UNEMPLOYMENT_MONTH`. Bear reports come from a picture, so they are typed into `curated.mjs` with a checksum.
-- `public/map.json`: the generated map. Never edit it by hand.
+- `pipeline/statistics-cz.mjs`: the Czech counterpart. Unemployment stays at December 2024, the last month published per municipality. There is no Czech bear view.
+- `public/map.json`, `public/map-cz.json`: the generated maps. Never edit them by hand.
+- `index.html`, `cz/index.html`: one page per country. `data-country` and `data-map` on `<html>` tell the code which one it is.
+- `src/cs.js`: Czech texts, keyed by the Slovak original in the code, and the English texts that differ for Czechia.
 - `src/data.js`: decodes the map and holds the hex maths. `terrain.js`: ground mesh and lens shader. `props.js`: rivers, roads, borders, houses, trees, models. `labels.js`: HTML labels. `lenses.js`, `ui.js`, `i18n.js`: interface. `card.js`: the image to share. `report.js`: the prefilled GitHub issue.
 
 ## Rules
@@ -21,8 +26,9 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 - Hexes are pointy-top, 4 km across, axial `q, r`, with `r` growing south. One hex is one world unit.
 - River paths are lists of hex corners `[0 north | 1 south, q, r]`. The build script and `terrain.js` must name corners the same way.
 - The build prints tile population next to the official total. They must be equal.
-- Every text a visitor sees exists in Slovak and English.
-- The build prints municipalities that lost their votes or unemployment figure in the join. Only `Cudzina` (votes from abroad) may be missing.
+- Every text a visitor sees exists in Slovak, Czech and English. A missing Czech text is reported in the browser console. When you change a Slovak text, change its key in `src/cs.js` too.
+- A change to the shared pipeline must leave `public/map.json` the same, unless that is the goal. Rebuild both countries and compare.
+- The build prints municipalities that lost their votes or unemployment figure in the join. Only votes from abroad (`Cudzina`, `999997`) may be missing. The four Czech military areas have no residents, so they have no votes.
 - `PARTIES` in `src/lenses.js` follows the party order the build prints.
 - Yields are a game shorthand. The About box explains the formulas, so change both together.
 - No game brand names, art or icons.
@@ -30,4 +36,4 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 
 ## Deploy
 
-`.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every push to `main`. The repo needs Pages turned on with GitHub Actions as the source. If the address changes, update `og:image` in `index.html`.
+`.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every push to `main`. The repo needs Pages turned on with GitHub Actions as the source. If the address changes, update `og:image` in both pages.

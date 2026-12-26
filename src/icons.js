@@ -18,6 +18,12 @@ export const RESOURCE_ICONS = {
   horses: svg('<path fill="none" stroke="#8a5a34" stroke-width="4" stroke-linecap="round" d="M7 20C2 12 5 4 12 4s10 8 5 16"/><path fill="#f3e6cf" d="M6 11h1.500v2H6zM16.500 11H18v2h-1.500zM11.200 3.500h1.500v2h-1.500z"/>'),
   sheep: svg('<path fill="#fbf8ef" stroke="#b9ae97" d="M6 16a3.500 3.500 0 01-1-6.500A4 4 0 0111 6a4 4 0 017 2.500A3.800 3.800 0 0118 16z"/><path fill="#3b322b" d="M8 16h2v4H8zM14 16h2v4h-2zM18 9c3-1 4 1 4 3s-3 3-5 1z"/>'),
   sugar: svg('<path fill="#f4eee2" stroke="#b9ae97" d="M12 9c5 0 7 3 6 6s-4 5-6 8c-2-3-5-5-6-8s1-6 6-6z"/><path fill="#5d9141" d="M12 9C7 8 6 4 7 1c4 1 5 4 5 8zM12 9c0-4 2-7 5-7 1 3-1 6-5 7z"/>'),
+  hops: svg('<path fill="#5d9141" d="M12 1c2 1 3 3 2 5h-4c-1-2 0-4 2-5z"/><path fill="#8fb84a" d="M12 5c5 1 7 5 6 9-1 4-4 6-6 9-2-3-5-5-6-9-1-4 1-8 6-9z"/><path fill="none" stroke="#5d8a2c" stroke-width="1.300" d="M7 10c2 2 4 2 5 0 1 2 3 2 5 0M7 14c2 2 4 2 5 0 1 2 3 2 5 0M9 18c1 1 2 1 3 0 1 1 2 1 3 0"/>'),
+  beer: svg('<path fill="none" stroke="#c9b48a" stroke-width="2.500" d="M16 10h3a2 2 0 012 2v4a2 2 0 01-2 2h-3"/><path fill="#e3a52c" d="M5 8h11v14H5z"/><path fill="#fffaf0" stroke="#c9b48a" d="M4 9a3 3 0 012-5 4 4 0 017-1 3 3 0 014 6z"/>'),
+  glass: svg('<path fill="#79c1cf" d="M6 2h12c0 6-1 10-5 11v6h4v3H7v-3h4v-6C7 12 6 8 6 2z"/><path fill="#c8edf2" d="M8 4h3c0 4 0 6 1 7-3-1-4-4-4-7z"/>'),
+  carp: svg('<path fill="#8a7a3c" d="M2 12c3-5 10-7 15-2l5-4v12l-5-4c-5 5-12 3-15-2z"/><path fill="#c9b661" d="M4 13c4 3 9 3 12 0-3 1-8 1-12 0z"/><circle cx="6.500" cy="11" r="1.200" fill="#2b1f17"/>'),
+  garnet: svg('<path fill="#8e1b34" d="M7 4h10l5 6-10 11L2 10z"/><path fill="#d0506a" d="M7 4h10l-2 6H9z"/><path fill="#b0304c" d="M9 10h6l-3 11z"/>'),
+  lithium: svg(crystal('#a78bb8', '#dccbe6')),
   wine: svg('<path fill="#5d9141" d="M12 6c1-3 4-4 7-3-1 3-4 4-7 3z"/><g fill="#7b2b5e"><circle cx="8" cy="9" r="2.700"/><circle cx="13" cy="9" r="2.700"/><circle cx="17.500" cy="10" r="2.500"/><circle cx="10.500" cy="13.500" r="2.700"/><circle cx="15.500" cy="14" r="2.600"/><circle cx="13" cy="18.500" r="2.700"/></g>'),
 };
 export const LANDMARK_ICONS = {

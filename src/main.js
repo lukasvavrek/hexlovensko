@@ -28,7 +28,7 @@ async function start() {
   } catch {
     throw new Error(t('noWebgl'));
   }
-  const map = await loadMap(import.meta.env.BASE_URL + 'map.json');
+  const map = await loadMap(document.documentElement.dataset.map);
   await Promise.all(['700 16px Alegreya', '400 16px "Alegreya Sans"', '700 16px "Alegreya Sans"'].map((f) => document.fonts.load(f, 'Žš')));
   await paint();
 

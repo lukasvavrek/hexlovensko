@@ -36,7 +36,7 @@ async function drawCard(map, x, m, view) {
   c.fillStyle = REGION_COLORS[x.region];
   c.fillRect(56, VIEW + 44, 10, 142);
 
-  const seat = x.seats.length > 0, sk = getLang() === 'sk', district = map.districts[x.district].sk;
+  const seat = x.seats.length > 0, sk = getLang() !== 'en', district = map.districts[x.district].sk;
   const name = seat ? m.name : t('wild') + ' ' + m.name;
   c.fillStyle = CHALK;
   fit(c, name, 76, W - 146, 'Alegreya');

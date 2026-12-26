@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CORNERS, SIZE, center, hash, key } from './data.js';
 import { metresAt } from './terrain.js';
 
-export const REGION_COLORS = ['#c9423a', '#e39a2d', '#6fa03c', '#e3cf4f', '#3f86c4', '#8a62b8', '#2fa39a', '#d8659a'];
+export const REGION_COLORS = ['#c9423a', '#e39a2d', '#6fa03c', '#e3cf4f', '#3f86c4', '#8a62b8', '#2fa39a', '#d8659a', '#8c6d46', '#5c74c4', '#b7b23c', '#4fa36c', '#b5533c', '#9a4f86'];
 
 const random = (seed) => { let i = 0; return () => hash(seed, ++i * 7919); };
 const rgba = (hex, a = 1) => [...new THREE.Color(hex).toArray(), a];

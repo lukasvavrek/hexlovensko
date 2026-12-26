@@ -1,9 +1,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COUNTRY } from './countries.mjs';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const RAW = path.join(ROOT, 'data/raw');
+export const RAW = path.join(ROOT, 'data/raw', COUNTRY.raw);
 export const UA = 'hexmap-data-build/1.0';
 fs.mkdirSync(RAW, { recursive: true });
 

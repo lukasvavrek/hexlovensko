@@ -1,10 +1,11 @@
 import { LANDMARK_ICONS, RESOURCE_ICONS, UI, YIELD_ICONS } from './icons.js';
-import { LENSES, PARTIES, percent, signed } from './lenses.js';
+import { LENSES, PARTIES, lensesFor, percent, signed } from './lenses.js';
 import { REGION_COLORS } from './props.js';
 import { citySize } from './labels.js';
 import { openCard } from './card.js';
 import { reportUrl } from './report.js';
-import { LANDMARK_NAMES, RESOURCE_NAMES, YIELDS, getLang, num, parkName, pick, regionName, setLang, t, terrainName } from './i18n.js';
+import { ABOUT_CS } from './cs.js';
+import { COUNTRY, LANGS, LANDMARK_NAMES, RESOURCE_NAMES, YIELDS, getLang, num, parkName, pick, regionName, setLang, t, terrainName } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -28,12 +29,13 @@ export function createUI(map, actions) {
       b.title = t(text);
       b.setAttribute('aria-label', t(text));
     }
-    $('#lang').textContent = getLang() === 'sk' ? 'EN' : 'SK';
+    $('#lang').textContent = getLang() !== 'en' ? 'EN' : COUNTRY.toUpperCase();
     $('#lang').title = t('language');
     $('#lang').setAttribute('aria-label', t('language'));
+    $('#other').textContent = t('other');
     $('#mini').setAttribute('aria-label', t('minimap'));
     $('#lenses').setAttribute('aria-label', t('lenses'));
-    $('#lenses').innerHTML = LENSES.map((l) => '<button type="button" data-lens="' + l.id + '" aria-pressed="' + (l === lens) + '">' + UI[l.id] + '<span>' + pick(l.name) + '</span></button>').join('');
+    $('#lenses').innerHTML = lensesFor(map).map((l) => '<button type="button" data-lens="' + l.id + '" aria-pressed="' + (l === lens) + '">' + UI[l.id] + '<span>' + pick(l.name) + '</span></button>').join('');
     $('#hint').textContent = t('pick');
     renderLegend();
     renderAbout();
@@ -57,14 +59,14 @@ export function createUI(map, actions) {
     if (!x) return;
     $('#hint').hidden = true;
     const seats = x.seats.map((i) => map.munis[i]).sort((a, b) => b.pop - a.pop), m = seats[0] ?? map.munis[x.muni];
-    const kind = m.name === 'Bratislava' && seats.length ? t('capital') : !seats.length ? t('wild') : m.town ? t('town') : t('village');
+    const kind = m.name === map.meta.capital && seats.length ? t('capital') : !seats.length ? t('wild') : m.town ? t('town') : t('village');
     const district = map.districts[x.district], region = map.regions[x.region];
     const row = (k, v) => (v ? '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>' : '');
     const counted = [[x.counts[0], 'churches'], [x.counts[1], 'culture'], [x.counts[2], 'science'], [x.counts[3], 'industry'], [x.counts[4], 'vines']].filter(([n]) => n > 0);
     panel.innerHTML = '<div class="ornament"></div><button type="button" class="x" aria-label="' + t('close') + '">' + UI.close + '</button>'
       + '<header style="--region:' + REGION_COLORS[x.region] + '"><p>' + kind + '</p><h1>' + esc(m.name) + '</h1>'
       + (seats.length ? '<p class="pop"><b>' + num(m.pop) + '</b> ' + t('people') + ' · ' + (getLang() === 'en' ? 'no. ' : '') + num(m.rank) + t('rank') + '</p>' : '')
-      + '<p>' + (getLang() === 'sk' ? 'okres ' + esc(district.sk) : esc(district.sk) + ' district') + ', ' + esc(regionName(region)) + '</p></header>'
+      + '<p>' + (getLang() !== 'en' ? 'okres ' + esc(district.sk) : esc(district.sk) + ' district') + ', ' + esc(regionName(region)) + '</p></header>'
       + '<p class="terrain">' + terrainName(x) + '</p>'
       + '<div class="yields" aria-label="' + t('yields') + '">' + YIELDS.map((y, i) => '<span class="' + (x.yields[i] ? '' : 'zero') + '" style="color:' + y.color + '" title="' + pick(y.name) + '">' + YIELD_ICONS[y.id] + '<b>' + x.yields[i] + '</b><small>' + pick(y.name) + '</small></span>').join('') + '</div><button type="button" class="make">' + t('share') + '</button>'
       + x.landmarks.map((l) => '<section class="card"><i class="mark ' + l.type + '">' + LANDMARK_ICONS[l.type] + '</i><div><small>' + pick(LANDMARK_NAMES[l.type]) + '</small><h2>' + esc(l[getLang()]) + '</h2><p>' + esc(l[getLang() + 'Text']) + '</p>' + wiki(l.q) + '</div></section>').join('')
@@ -76,7 +78,7 @@ export function createUI(map, actions) {
       + row(t('inTile'), num(x.pop)) + row(t('rivers'), x.rivers.map(esc).join(', ')) + row(t('park'), x.park >= 0 && esc(parkName(map.parks[x.park])))
       + row(t('found'), counted.map(([n, k]) => t(k) + ': ' + num(n) + (k === 'industry' || k === 'vines' ? ' ha' : '')).join('<br>')) + '</dl>'
       + '<h3>' + t('inNumbers') + (seats.length > 1 || !seats.length ? ': ' + esc(m.name) : '') + '</h3><dl>' + row(t('change'), m.change === null ? t('noData') : signed(m.change)) + row(t('pdu'), m.pdu === null ? t('noData') : percent(m.pdu))
-      + row(t('bears'), num(district.bears ?? 0)) + row(t('turnout'), m.turnout === null ? t('noData') : percent(m.turnout)) + '</dl>'
+      + (map.meta.bears ? row(t('bears'), num(district.bears ?? 0)) : '') + row(t('turnout'), m.turnout === null ? t('noData') : percent(m.turnout)) + '</dl>'
       + '<h3>' + t('election') + '</h3><ul class="votes">' + m.shares.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0]).slice(0, 5).filter(([s]) => s > 0).map(([s, i]) => '<li><span>' + PARTIES[i][0] + '</span><b>' + percent(s) + '</b><i style="width:' + s + '%;background:' + PARTIES[i][1] + '"></i></li>').join('') + '</ul>'
       + (seats.length > 1 ? '<h3>' + t('seats') + '</h3><ul class="seats">' + seats.map((s) => '<li>' + esc(s.name) + ' <b>' + num(s.pop) + '</b></li>').join('') + '</ul>' : '')
       + '<footer>' + wiki(m.q) + '<a class="report" target="_blank" rel="noopener" href="' + esc(reportUrl(map, x, m)) + '">' + t('report') + '</a></footer>';
@@ -86,23 +88,25 @@ export function createUI(map, actions) {
   }
 
   function renderAbout() {
-    const sk = getLang() === 'sk', link = (u, n) => '<a target="_blank" rel="noopener" href="' + u + '">' + n + '</a>';
+    const sk = getLang() !== 'en', cz = COUNTRY === 'cz', link = (u, n) => '<a target="_blank" rel="noopener" href="' + u + '">' + n + '</a>';
     const osm = link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), wd = link('https://www.wikidata.org', 'Wikidata'), wc = link('https://esa-worldcover.org', 'ESA WorldCover 2021'), dem = link('https://registry.opendata.aws/terrain-tiles/', 'AWS Terrain Tiles');
-    $('#about-box').innerHTML = '<div class="ornament"></div><button type="button" class="x" aria-label="' + t('close') + '">' + UI.close + '</button><h1>Hexlovensko</h1>' + (sk
+    $('#about-box').innerHTML = '<div class="ornament"></div><button type="button" class="x" aria-label="' + t('close') + '">' + UI.close + '</button><h1>' + (cz ? 'Hexčesko' : 'Hexlovensko') + '</h1>' + (sk && cz ? ABOUT_CS : sk
       ? '<p>Slovensko nakreslené ako mapa z ťahovej strategickej hry. Terén, lesy, polia, rieky, cesty, sídla aj hranice vychádzajú z otvorených dát. Jedno pole má na šírku 4 km a plochu asi 13,9 km².</p>'
         + '<h2>Ovládanie</h2><p>Ťahaním posúvate mapu, kolieskom alebo dvoma prstami približujete, pravým tlačidlom otáčate. Klávesy: šípky alebo WASD posun, + a − priblíženie, G mriežka, Esc zavrieť.</p>'
         + '<h2>Ako vznikli čísla</h2><ul><li><b>Obyvatelia:</b> stav k 31. 12. 2025. Počet za obec pochádza z Wikidat. Počet na poli je odhad: obyvateľov obce rozdelíme podľa zastavanej plochy.</li><li><b>Číslo pri meste</b> je veľkosť mesta v štýle klasických stratégií: mesto veľkosti n má približne 1 000 × n<sup>2,8</sup> obyvateľov.</li><li><b>Výnosy</b> sú herná skratka, nie oficiálna štatistika. Potrava vychádza z polí, lúk a vody, výroba z lesov, kopcov a priemyselných plôch, zlato z obyvateľov, diaľnic a železníc, veda z vysokých škôl a výskumu, kultúra z pamiatok, múzeí a divadiel, viera z kostolov.</li><li><b>Suroviny</b> označujú známe ložiská, pramene a výrobky. Niektoré bane sú už zatvorené. Víno je tam, kde je zmapovaných najviac viníc.</li><li><b>Domy, stromy a modely</b> sú ilustračné, ich hustota sleduje dáta.</li></ul><h2>Zdroje</h2>'
-      : '<p>Slovakia drawn as the map of a turn-based strategy game. Terrain, forests, fields, rivers, roads, settlements and borders come from open data. One tile is 4 km wide and covers about 13.9 km².</p>'
+      : '<p>' + (cz ? 'Czechia' : 'Slovakia') + ' drawn as the map of a turn-based strategy game. Terrain, forests, fields, rivers, roads, settlements and borders come from open data. One tile is 4 km wide and covers about 13.9 km².</p>'
         + '<h2>Controls</h2><p>Drag to move, scroll or pinch to zoom, right-drag to rotate. Keys: arrows or WASD to move, + and − to zoom, G for the grid, Esc to close.</p>'
-        + '<h2>Where the numbers come from</h2><ul><li><b>Population:</b> as of 31 December 2025. The figure for a municipality comes from Wikidata. The figure for a tile is an estimate that spreads residents over built-up land.</li><li><b>The number next to a town</b> is its size in the style of classic strategy games: a size n city stands for about 1,000 × n<sup>2.8</sup> people.</li><li><b>Yields</b> are a game shorthand, not official statistics. Food comes from cropland, grassland and water, production from forests, hills and industrial land, gold from people, motorways and railways, science from universities and research, culture from sights, museums and theatres, faith from places of worship.</li><li><b>Resources</b> mark known deposits, springs and products. Some of the mines have closed. Wine appears where the most vineyards are mapped.</li><li><b>Houses, trees and models</b> are illustrative, but their density follows the data.</li></ul><h2>Sources</h2>')
-      + '<ul><li>© ' + osm + ' contributors (ODbL): ' + pick(['hranice, rieky, cesty, železnice, vrchy, pamiatky', 'boundaries, rivers, roads, railways, peaks, sights']) + '. ' + pick(['Odvodené dáta mapy', 'The derived map data']) + ' (<a href="./map.json">map.json</a>) ' + pick(['sú tiež pod licenciou ODbL.', 'are also under the ODbL.']) + '</li><li>' + wd + ' (CC0), Wikipedia: ' + pick(['obyvatelia a súradnice', 'population and coordinates']) + '</li><li>' + link('https://volby.statistics.sk/nrsr/nrsr2023/', pick(['Štatistický úrad SR', 'Statistical Office of the Slovak Republic'])) + ': ' + pick(['voľby do NR SR 2023', '2023 parliamentary election']) + '</li><li>' + link('https://www.upsvr.gov.sk/statistiky/mesacne-statistiky-miest-a-obci.html', pick(['Ústredie práce, sociálnych vecí a rodiny', 'Central Office of Labour, Social Affairs and Family'])) + ': ' + pick(['nezamestnanosť podľa obcí', 'unemployment by municipality']) + '</li><li>' + link('https://www.pozormedved.sk/aktualna-mapa-hlaseni/', pick(['Štátna ochrana prírody SR', 'State Nature Conservancy of the Slovak Republic'])) + ': ' + pick(['hlásenia medveďa', 'bear reports']) + '</li><li>' + wc + ' (CC BY 4.0): © ESA WorldCover project / ' + pick(['obsahuje upravené dáta Copernicus Sentinel (2021)', 'contains modified Copernicus Sentinel data (2021)']) + '</li><li>' + dem + ' (Mapzen; SRTM, EU-DEM): ' + pick(['nadmorská výška', 'elevation']) + '</li></ul>'
+        + '<h2>Where the numbers come from</h2><ul><li><b>Population:</b> as of ' + (cz ? '1 January 2025' : '31 December 2025') + '. The figure for a municipality comes from Wikidata. The figure for a tile is an estimate that spreads residents over built-up land.</li><li><b>The number next to a town</b> is its size in the style of classic strategy games: a size n city stands for about 1,000 × n<sup>2.8</sup> people.</li><li><b>Yields</b> are a game shorthand, not official statistics. Food comes from cropland, grassland and water, production from forests, hills and industrial land, gold from people, motorways and railways, science from universities and research, culture from sights, museums and theatres, faith from places of worship.</li><li><b>Resources</b> mark known deposits, springs and products. Some of the mines have closed. Wine appears where the most vineyards are mapped.</li><li><b>Houses, trees and models</b> are illustrative, but their density follows the data.</li></ul><h2>Sources</h2>')
+      + '<ul><li>© ' + osm + ' contributors (ODbL): ' + pick(['hranice, rieky, cesty, železnice, vrchy, pamiatky', 'boundaries, rivers, roads, railways, peaks, sights']) + '. ' + pick(['Odvodené dáta mapy', 'The derived map data']) + ' (<a href="' + document.documentElement.dataset.map + '">' + document.documentElement.dataset.map.split('/').pop() + '</a>) ' + pick(['sú tiež pod licenciou ODbL.', 'are also under the ODbL.']) + '</li><li>' + wd + ' (CC0), Wikipedia: ' + pick(['obyvatelia a súradnice', 'population and coordinates']) + '</li>' + (cz
+        ? '<li>' + link('https://www.volby.cz/opendata/ps2025/ps2025_opendata.htm', sk ? 'Český statistický úřad' : 'Czech Statistical Office') + ': ' + (sk ? 'volby do Poslanecké sněmovny 2025 a nezaměstnanost podle obcí (prosinec 2024, z dat Úřadu práce ČR)' : '2025 parliamentary election and unemployment by municipality (December 2024, from Labour Office data)') + '</li>'
+        : '<li>' + link('https://volby.statistics.sk/nrsr/nrsr2023/', pick(['Štatistický úrad SR', 'Statistical Office of the Slovak Republic'])) + ': ' + pick(['voľby do NR SR 2023', '2023 parliamentary election']) + '</li><li>' + link('https://www.upsvr.gov.sk/statistiky/mesacne-statistiky-miest-a-obci.html', pick(['Ústredie práce, sociálnych vecí a rodiny', 'Central Office of Labour, Social Affairs and Family'])) + ': ' + pick(['nezamestnanosť podľa obcí', 'unemployment by municipality']) + '</li><li>' + link('https://www.pozormedved.sk/aktualna-mapa-hlaseni/', pick(['Štátna ochrana prírody SR', 'State Nature Conservancy of the Slovak Republic'])) + ': ' + pick(['hlásenia medveďa', 'bear reports']) + '</li>') + '<li>' + wc + ' (CC BY 4.0): © ESA WorldCover project / ' + pick(['obsahuje upravené dáta Copernicus Sentinel (2021)', 'contains modified Copernicus Sentinel data (2021)']) + '</li><li>' + dem + ' (Mapzen; SRTM, EU-DEM): ' + pick(['nadmorská výška', 'elevation']) + '</li></ul>'
       + '<p class="fine">' + pick(['Nezávislý projekt. Nie je spojený so žiadnou hernou značkou ani jej vydavateľom. Dáta zostavené ', 'An independent project, not affiliated with any game brand or publisher. Data built ']) + map.meta.built + '.</p>';
     $('#about-box .x').onclick = () => $('#about-box').close();
   }
 
   // --- Search ---
   const index = [
-    ...map.landmarks.map((l) => ({ names: [l.sk, l.en], keys: [map.plain(l.sk), map.plain(l.en)], tile: l.tile, weight: 5e4, note: () => pick(LANDMARK_NAMES[l.type]) })),
+    ...map.landmarks.map((l) => ({ names: [l[LANGS[0]], l.en], keys: [map.plain(l[LANGS[0]]), map.plain(l.en)], tile: l.tile, weight: 5e4, note: () => pick(LANDMARK_NAMES[l.type]) })),
     ...map.munis.map((m) => ({ names: [m.name, m.name], keys: [m.find], tile: m.tile, weight: m.pop, note: () => map.districts[m.tile.district].sk + ' · ' + num(m.pop) })),
     ...map.tiles.filter((x) => x.home && x.peak).map((x) => ({ names: [x.peak[0], x.peak[0]], keys: [map.plain(x.peak[0])], tile: x, weight: x.peak[1], note: () => num(x.peak[1]) + ' m' })),
   ];
@@ -111,7 +115,7 @@ export function createUI(map, actions) {
   const draw = () => {
     list.hidden = !input.value.trim();
     input.setAttribute('aria-expanded', String(!list.hidden));
-    list.innerHTML = found.length ? found.map((f, i) => '<li role="option" id="r' + i + '" data-i="' + i + '" aria-selected="' + (i === active) + '">' + esc(f.names[getLang() === 'sk' ? 0 : 1]) + '<small>' + esc(f.note()) + '</small></li>').join('') : '<li class="none">' + t('nothing') + '</li>';
+    list.innerHTML = found.length ? found.map((f, i) => '<li role="option" id="r' + i + '" data-i="' + i + '" aria-selected="' + (i === active) + '">' + esc(f.names[getLang() !== 'en' ? 0 : 1]) + '<small>' + esc(f.note()) + '</small></li>').join('') : '<li class="none">' + t('nothing') + '</li>';
     if (found.length) input.setAttribute('aria-activedescendant', 'r' + active); else input.removeAttribute('aria-activedescendant');
   };
   const go = (f) => { if (!f) return; input.value = ''; found = []; draw(); input.blur(); actions.goTo(f.tile); };
@@ -141,7 +145,7 @@ export function createUI(map, actions) {
     renderLegend();
     actions.lens(lens);
   };
-  $('#lang').onclick = () => { setLang(getLang() === 'sk' ? 'en' : 'sk'); renderStatic(); if (current) renderTile(current); actions.language(); };
+  $('#lang').onclick = () => { setLang(getLang() === 'en' ? LANGS[0] : 'en'); renderStatic(); if (current) renderTile(current); actions.language(); };
   $('#about').onclick = () => $('#about-box').showModal();
   $('#about-box').onclick = (e) => e.target === e.currentTarget && e.currentTarget.close();
   $('#zoom-in').onclick = () => actions.zoom(0.7);
