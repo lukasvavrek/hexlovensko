@@ -1,6 +1,7 @@
 import { REGION_COLORS } from './props.js';
 import { hash } from './data.js';
 import { NO_WINNER, color, currentYear, election, winner } from './elections.js';
+import { moment, past, timeChips, timeColor } from './history.js';
 import { num, parkName, pick, regionName, t } from './i18n.js';
 
 const parse = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -56,6 +57,7 @@ export const LENSES = [
       const won = e.parties.map((p, i) => [color(p), p + ' (' + num(wins[i]) + ')', wins[i]]).filter((c) => c[2]).sort((a, b) => b[2] - a[2]);
       return { year: currentYear(), ...chips([...won, [NO_WINNER, pick(['rovnosť alebo bez údajov', 'tie or no data'])]]), note: pick(['Najsilnejšia strana v obci a počet obcí. Farba nehovorí, koľko ľudí tam žije.', 'Strongest party in each municipality, with the number of municipalities. Colour says nothing about how many people live there.']) };
     } },
+  { id: 'history', name: ['História', 'History'], alpha: 0.86, color: timeColor, value: (x, m) => past(x, m), legend: (m) => ({ time: true, title: pick(moment().title), ...chips(timeChips(m)), note: pick(moment().note) }) },
 ];
 
 export function applyLens(map, terrain, lens) {

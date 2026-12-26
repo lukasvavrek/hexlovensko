@@ -28,6 +28,7 @@ const T = {
   resource: ['Surovina', 'Resource'], landmark: ['Pamiatka', 'Landmark'], legendLow: ['menej', 'less'], legendHigh: ['viac', 'more'], noPark: ['mimo národného parku', 'outside national parks'],
   inNumbers: ['Obec v číslach', 'The municipality in numbers'], change: ['Zmena počtu obyvateľov od 2021', 'Population change since 2021'], pdu: ['Nezamestnanosť', 'Unemployment'], turnout: ['Účasť', 'Turnout'],
   bears: ['Hlásenia medveďa v okrese', 'Bear reports in the district'], election: ['Parlamentné voľby', 'Parliamentary election'], electionYear: ['Rok volieb', 'Election year'], historyFailed: ['Staršie voľby sa nepodarilo načítať. Skúste to znova.', 'Earlier elections could not be loaded. Try again.'], noData: ['bez údajov', 'no data'], tie: ['rovnosť hlasov', 'tie'], otherParty: ['iná strana', 'another party'],
+  time: ['Obdobie', 'Period'], timeFailed: ['Historické hranice sa nepodarilo načítať. Skúste to znova.', 'Historical borders could not be loaded. Try again.'], past: ['Kam patrilo toto pole', 'Where this tile belonged'],
   other: ['Česko', 'Czechia'],
   report: ['Nahlásiť chybu', 'Report a mistake'], share: ['Vytvoriť kartu', 'Make a card'], shareTitle: ['Karta na zdieľanie', 'Card to share'],
   download: ['Stiahnuť obrázok', 'Download image'], send: ['Zdieľať', 'Share'], copy: ['Kopírovať odkaz', 'Copy link'], copied: ['Odkaz skopírovaný', 'Link copied'], copyFailed: ['Kopírovanie zlyhalo', 'Copying failed'],

@@ -5,6 +5,7 @@ import { cached, get, overpass, sparql } from './lib.mjs';
 const cz = COUNTRY_ID === 'cz';
 const { LANDMARKS } = await import(cz ? './curated-cz.mjs' : './curated.mjs');
 const { fetchElections } = await import('./elections.mjs');
+const { fetchHistory } = await import('./history.mjs');
 const { fetchStatistics } = await import(cz ? './statistics-cz.mjs' : './statistics.mjs');
 
 const SK = 'area["ISO3166-1"="' + COUNTRY.iso + '"][admin_level=2]->.a;';
@@ -75,4 +76,5 @@ await cached('wiki-geo.json', async () => {
 });
 await fetchStatistics();
 await fetchElections();
+await fetchHistory();
 console.log('vectors done');

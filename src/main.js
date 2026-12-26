@@ -12,6 +12,7 @@ import { PARCHMENT, buildTerrain, shapeTerrain } from './terrain.js';
 import { REGION_COLORS, buildBorders, buildProps, buildRivers, buildRoads, hexOutline } from './props.js';
 import { createLabels } from './labels.js';
 import { LENSES, applyLens } from './lenses.js';
+import { moment, sites, timeReady, unitOf } from './history.js';
 import { createUI } from './ui.js';
 import { getLang, setLang, t } from './i18n.js';
 
@@ -46,6 +47,19 @@ async function start() {
   const regionLines = buildBorders(map, height, (x) => x.region, (x) => REGION_COLORS[x.region]);
   const districtLines = buildBorders(map, height, (x) => x.district, () => '#3a2a1c', 0.071);
   districtLines.visible = false;
+  // Borders of the old counties and lands, built when the history view first needs them.
+  const oldLines = new Map();
+  function showBorders(l) {
+    const year = l.id === 'history' ? moment().year : 9999, old = year === 1910 || year === 1918;
+    if (old && timeReady() && !oldLines.has(year)) {
+      const m = buildBorders(map, height, (x) => (x.home ? unitOf(x, year) : -1), () => '#2b1f17', 0.09);
+      oldLines.set(year, m);
+      scene.add(m);
+    }
+    for (const [y, m] of oldLines) m.visible = y === year;
+    regionLines.visible = year === 9999;
+    labels.showSites(year === 0 ? sites() : []);
+  }
   scene.add(buildRivers(map, height), roads, props.group, props.trees, regionLines, districtLines);
 
   scene.add(new THREE.HemisphereLight('#e9f1ff', '#8d7a58', 1.7));
@@ -170,6 +184,7 @@ async function start() {
       props.trees.visible = !on;
       props.group.visible = !on;
       districtLines.visible = l.id === 'districts';
+      showBorders(l);
       paintMini(l);
       redraw();
     },
@@ -180,7 +195,9 @@ async function start() {
     /** Renders one tile, as the plain terrain view, into a new canvas. The next frame restores the screen. */
     capture(x, w, h) {
       const out = document.createElement('canvas'), cam = new THREE.PerspectiveCamera(32, w / h, 1, 400), ratio = renderer.getPixelRatio(), d = 6.5;
-      const state = [props.trees.visible, props.group.visible, districtLines.visible, terrain.uniforms.lensOn.value];
+      const state = [props.trees.visible, props.group.visible, districtLines.visible, terrain.uniforms.lensOn.value], hidden = [...oldLines.values()].filter((m) => m.visible), regionsOn = regionLines.visible;
+      for (const m of hidden) m.visible = false;
+      regionLines.visible = true;
       cam.position.set(x.x, 0.3 + Math.cos(TILT) * d, x.z + Math.sin(TILT) * d);
       cam.lookAt(x.x, 0.3, x.z);
       props.trees.visible = props.group.visible = true;
@@ -200,6 +217,8 @@ async function start() {
       out.height = h;
       out.getContext('2d').drawImage(renderer.domElement, 0, 0);
       [props.trees.visible, props.group.visible, districtLines.visible, terrain.uniforms.lensOn.value] = state;
+      for (const m of hidden) m.visible = true;
+      regionLines.visible = regionsOn;
       if (hoverRing) hoverRing.visible = true;
       renderer.setPixelRatio(ratio);
       resize();

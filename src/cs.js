@@ -33,6 +33,14 @@ export const CS = {
   'rovnosť alebo bez údajov': 'rovnost nebo bez údajů',
   'Najsilnejšia strana v obci a počet obcí. Farba nehovorí, koľko ľudí tam žije.': 'Nejsilnější strana v obci a počet obcí. Barva neříká, kolik lidí tam žije.',
   'sk-SK': 'cs-CZ',
+  // History
+  'História': 'Historie', 'Obdobie': 'Období', 'Historické hranice sa nepodarilo načítať. Skúste to znova.': 'Historické hranice se nepodařilo načíst. Zkuste to znovu.', 'Kam patrilo toto pole': 'Kam patřilo toto pole', '9. storočie': '9. století', '1910': '1910', '1918': '1918', 'Dnes': 'Dnes',
+  'mimo Česko-Slovenska': 'mimo Československo', 'hradisko': 'hradiště', 'historické hranice': 'historické hranice',
+  'Veľká Morava, 9. storočie': 'Velká Morava, 9. století', 'Uhorské kráľovstvo, 1910': 'Rakousko-Uhersko, 1910', 'Česko-Slovensko, 1918': 'Československo, 1918', 'Slovenská republika dnes': 'Česká republika dnes',
+  'Mapa ukazuje známe hradiská. Presné hranice Veľkej Moravy nepoznáme, preto ich nekreslí.': 'Mapa ukazuje známá hradiště. Přesné hranice Velké Moravy neznáme, proto je nekreslí. Hradiště v Čechách patřila českým knížatům, kteří Velké Moravě podléhali jen na čas.',
+  'Celé územie dnešného Slovenska patrilo Uhorsku a delilo sa na župy. Hranice Užskej župy sú staršie, z rokov 1860 až 1876.': 'Čechy, Morava a Slezsko byly země rakouské části monarchie. Hlučínsko patřilo Prusku, Valticko a Vitorazsko Dolním Rakousům.',
+  'Štát vznikol 28. októbra 1918 a územie preberal ešte ďalšie mesiace. Hranicu s Maďarskom určila Trianonská zmluva v roku 1920. Odtiene ukazujú župy. Petržalka pripadla k republike v roku 1919, Jarovce, Rusovce a Čunovo v roku 1947.': 'Stát vznikl 28. října 1918 a území přebíral ještě další měsíce. Hranice určily až mírové smlouvy. Hlučínsko, Valticko a Vitorazsko se připojily v roce 1920. O Těšínsko se vedl spor s Polskem, rozděleno bylo v roce 1920.',
+  'Osem krajov. Samostatná republika vznikla 1. januára 1993.': 'Čtrnáct krajů včetně Prahy. Samostatná republika vznikla 1. ledna 1993.',
   // Report
   '**Čo je zle?**': '**Co je špatně?**', '**Ako to má byť? Ak viete, pridajte zdroj.**': '**Jak to má být? Pokud víte, přidejte zdroj.**', 'Pole: ': 'Pole: ', 'Dáta z: ': 'Data z: ', 'Na poli sa zobrazuje:': 'Na poli se zobrazuje:', 'Obec: ': 'Obec: ', 'Chyba na poli: ': 'Chyba na poli: ',
   // About
@@ -44,6 +52,11 @@ export const CS = {
 export const EN = {
   'Hexlovensko: Slovakia as a strategy game map': 'Hexčesko: Czechia as a strategy game map', 'Whole of Slovakia': 'Whole of Czechia', ' in Slovakia': ' in Czechia', 'Prepnúť do slovenčiny': 'Přepnout do češtiny',
   'Czechia': 'Slovakia',
+  'Kingdom of Hungary, 1910': 'Austria-Hungary, 1910', 'Slovak Republic today': 'Czech Republic today',
+  'The map shows known strongholds. The exact borders of Great Moravia are not known, so it does not draw them.': 'The map shows known strongholds. The exact borders of Great Moravia are not known, so it does not draw them. The strongholds in Bohemia belonged to Czech princes, who were under Great Moravia only for a time.',
+  'All of present-day Slovakia belonged to Hungary and was divided into counties. The borders of Uh County are older, from 1860 to 1876.': 'Bohemia, Moravia and Silesia were lands of the Austrian half of the monarchy. The Hlučín area belonged to Prussia, the Valtice and Vitoraz areas to Lower Austria.',
+  'The state was founded on 28 October 1918 and took over the territory in the months that followed. The Treaty of Trianon set the border with Hungary in 1920. Shades show the counties. Petržalka joined in 1919, Jarovce, Rusovce and Čunovo in 1947.': 'The state was founded on 28 October 1918 and took over the territory in the months that followed. The peace treaties set the borders. The Hlučín, Valtice and Vitoraz areas joined in 1920. Poland also claimed the Těšín area, which was divided in 1920.',
+  'Eight regions. The independent republic was founded on 1 January 1993.': 'Fourteen regions, including Prague. The independent republic was founded on 1 January 1993.',
   'Bratislava and Košice are each shown as one unit.': 'Prague is shown as one unit.',
   'Change in the population of the municipality from the 2021 census to the end of 2025': 'Change in the population of the municipality from the 2021 census to the start of 2025. From 2022 it includes people under temporary protection.',
   'Job seekers ready to work as a share of residents aged 15 to 64, ': 'Job seekers ready to work as a share of residents aged 15 to 64. No newer figures per municipality are published. As of ',
