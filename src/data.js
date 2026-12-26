@@ -39,7 +39,7 @@ export async function loadMap(url) {
     for (const t of wave) for (const n of t.near) if (n && n.ring > ring) { n.ring = ring; next.add(n); }
     wave = [...next];
   }
-  const munis = raw.munis.map(([name, q, pop, town, tq, tr], i) => ({ i, name, find: plain(name), q, pop, town: !!town, tile: byKey.get(key(tq, tr)) }));
+  const munis = raw.munis.map(([name, q, pop, town, tq, tr, change, pdu, turnout, winner, shares], i) => ({ i, name, change, pdu, turnout, winner, shares, find: plain(name), q, pop, town: !!town, tile: byKey.get(key(tq, tr)) }));
   [...munis].sort((a, b) => b.pop - a.pop).forEach((m, i) => (m.rank = i + 1));
   for (const l of raw.landmarks) (l.tile = byKey.get(key(...l.at))).landmarks.push(l);
   for (const l of raw.resources) (l.tile = byKey.get(key(...l.at))).resources.push(l);

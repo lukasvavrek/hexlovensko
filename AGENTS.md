@@ -12,8 +12,9 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 
 - `pipeline/`: 1 fetches vectors (OSM Overpass, Wikidata, Slovak Wikipedia), 2 fetches rasters (elevation, land cover), 3 turns them into tiles.
 - `pipeline/curated.mjs`: the hand-written part. Landmarks, resources, and the list of rivers to draw. Coordinates are looked up, not typed, unless a row gives them.
+- `pipeline/statistics.mjs`: election, unemployment and population change per municipality, joined by the six-digit municipality code. To move to a newer month, change `UNEMPLOYMENT_MONTH`. Bear reports come from a picture, so they are typed into `curated.mjs` with a checksum.
 - `public/map.json`: the generated map. Never edit it by hand.
-- `src/data.js`: decodes the map and holds the hex maths. `terrain.js`: ground mesh and lens shader. `props.js`: rivers, roads, borders, houses, trees, models. `labels.js`: HTML labels. `lenses.js`, `ui.js`, `i18n.js`: interface.
+- `src/data.js`: decodes the map and holds the hex maths. `terrain.js`: ground mesh and lens shader. `props.js`: rivers, roads, borders, houses, trees, models. `labels.js`: HTML labels. `lenses.js`, `ui.js`, `i18n.js`: interface. `card.js`: the image to share. `report.js`: the prefilled GitHub issue.
 
 ## Rules
 
@@ -21,6 +22,8 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 - River paths are lists of hex corners `[0 north | 1 south, q, r]`. The build script and `terrain.js` must name corners the same way.
 - The build prints tile population next to the official total. They must be equal.
 - Every text a visitor sees exists in Slovak and English.
+- The build prints municipalities that lost their votes or unemployment figure in the join. Only `Cudzina` (votes from abroad) may be missing.
+- `PARTIES` in `src/lenses.js` follows the party order the build prints.
 - Yields are a game shorthand. The About box explains the formulas, so change both together.
 - No game brand names, art or icons.
 - Keep the attribution on the map and in the About box. `map.json` derives from OpenStreetMap, so it is under the ODbL.

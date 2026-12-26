@@ -177,6 +177,34 @@ async function start() {
     zoom(k) { const d = camera.position.distanceTo(controls.target); flyTo(controls.target.x, controls.target.z, THREE.MathUtils.clamp(d * k, controls.minDistance, controls.maxDistance)); },
     whole() { const [x, z, d] = wholeView(); flyTo(x, z, d); },
     grid() { grid = !grid; redraw(); return grid; },
+    /** Renders one tile, as the plain terrain view, into a new canvas. The next frame restores the screen. */
+    capture(x, w, h) {
+      const out = document.createElement('canvas'), cam = new THREE.PerspectiveCamera(32, w / h, 1, 400), ratio = renderer.getPixelRatio(), d = 6.5;
+      const state = [props.trees.visible, props.group.visible, districtLines.visible, terrain.uniforms.lensOn.value];
+      cam.position.set(x.x, 0.3 + Math.cos(TILT) * d, x.z + Math.sin(TILT) * d);
+      cam.lookAt(x.x, 0.3, x.z);
+      props.trees.visible = props.group.visible = true;
+      districtLines.visible = false;
+      terrain.uniforms.lensOn.value = 0;
+      if (hoverRing) hoverRing.visible = false;
+      if (sun.castShadow) {
+        Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 220 });
+        sun.shadow.camera.updateProjectionMatrix();
+      }
+      sun.target.position.set(x.x, 0.3, x.z);
+      sun.position.set(x.x - 60, 70, x.z - 38);
+      renderer.setPixelRatio(1);
+      renderer.setSize(w, h, false);
+      renderer.render(scene, cam);
+      out.width = w;
+      out.height = h;
+      out.getContext('2d').drawImage(renderer.domElement, 0, 0);
+      [props.trees.visible, props.group.visible, districtLines.visible, terrain.uniforms.lensOn.value] = state;
+      if (hoverRing) hoverRing.visible = true;
+      renderer.setPixelRatio(ratio);
+      resize();
+      return out;
+    },
   };
 
   // --- Minimap ---
@@ -188,7 +216,7 @@ async function start() {
     const c = base.getContext('2d'), col = new THREE.Color();
     c.clearRect(0, 0, base.width, base.height);
     for (const x of home) {
-      const rgb = l.color?.(x);
+      const rgb = l.color?.(x, map);
       c.fillStyle = rgb ? 'rgb(' + rgb.map(Math.round) + ')' : x.shape === 2 ? '#e9ebe8' : '#' + col.setRGB(...x.color).getHexString();
       c.fillRect(mx(x.x) - S / 2 - 0.3, mz(x.z) - S / 2, S + 0.6, S + 0.2);
     }
@@ -241,7 +269,7 @@ async function start() {
 
   const held = new Set(), KEYS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
   addEventListener('keydown', (e) => {
-    if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || $('#about-box').open) return;
+    if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
     if (KEYS[e.code]) { held.add(e.code); e.preventDefault(); }
     if (e.key === '+' || e.key === '=') actions.zoom(0.7);
     if (e.key === '-') actions.zoom(1.4);

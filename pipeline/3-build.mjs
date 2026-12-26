@@ -2,7 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, rawPath, readRaw } from './lib.mjs';
-import { LANDMARKS, RESOURCES, RIVERS } from './curated.mjs';
+import { BEARS, LANDMARKS, RESOURCES, RIVERS } from './curated.mjs';
+import { UNEMPLOYMENT_MONTH, addStatistics } from './statistics.mjs';
 
 // --- Projection: Lambert azimuthal equal-area, kilometres, centred on Slovakia ---
 const D = Math.PI / 180, EARTH = 6371.0088, LAT0 = 48.7 * D, LON0 = 19.7 * D;
@@ -119,6 +120,7 @@ for (const e of readRaw('municipalities.json').elements) {
   }
   if (i < 0) { unmatched.push(e.tags.name); continue; }
   munis[i].polygon = true;
+  munis[i].code = e.tags.ref;
   munis[i].sk ??= e.tags.name;
   fill(muniGrid, ringsOf(e), i);
 }
@@ -128,6 +130,13 @@ for (const t of towns) {
   if (m) { m.town = true; m.xy = t.xy; } else unmatched.push('town ' + t.name);
 }
 for (const m of munis) if (!m.sk) throw new Error('municipality without a name: ' + m.q);
+const parties = addStatistics(munis);
+if (Object.values(BEARS.reports).reduce((a, b) => a + b) !== BEARS.total) throw new Error('bear reports do not add up');
+for (const [name, n] of Object.entries(BEARS.reports)) {
+  const d = districts.find((d) => d.sk === name);
+  if (!d) throw new Error('unknown district ' + name);
+  d.bears = n;
+}
 // Košice and Bratislava boundaries are mapped as city relations, not as municipalities.
 const cityOf = districts.map((d) => munis.findIndex((m) => (d.sk === 'Bratislava' || d.sk === 'Košice') && m.sk === d.sk));
 
@@ -432,7 +441,7 @@ const seats = new Map();
 munis.forEach((m, i) => { const t = nearestHome(...m.xy); m.tile = t; if (!seats.has(t)) seats.set(t, []); seats.get(t).push(i); });
 const r2 = (v) => Math.round(v * 100);
 const out = {
-  meta: { built: new Date().toISOString().slice(0, 10), population: '2025-12-31', hexKm: W, lat0: 48.7, lon0: 19.7 },
+  meta: { built: new Date().toISOString().slice(0, 10), population: '2025-12-31', unemployment: UNEMPLOYMENT_MONTH, bears: BEARS.date, hexKm: W, lat0: 48.7, lon0: 19.7 },
   regions: regions.map(({ code, sk, q }) => ({ code, sk, q })),
   districts, parks: parks.map((p) => p.sk),
   // [q, r, mean m, max m, relief class, base, cover, forest %, crop %, grass %, built %, water %]
@@ -447,8 +456,9 @@ const out = {
   rivers: rivers.map((r) => ({ name: r.name, width: r.width, path: r.path.flatMap(parse) })),
   roads: Object.fromEntries(Object.entries(nets).map(([k, e]) => [k, e.map(([a, b]) => [...parse(a), ...parse(b)])])),
   landmarks, resources,
+  parties: parties.map((p) => p.share),
 };
-out.munis = usedMunis.map((m) => [m.sk, m.q, m.pop, m.town ? 1 : 0, m.tile.q, m.tile.r]);
+out.munis = usedMunis.map((m) => [m.sk, m.q, m.pop, m.town ? 1 : 0, m.tile.q, m.tile.r, m.change, m.pdu, m.turnout, m.winner, m.shares]);
 const file = path.join(ROOT, 'public/map.json');
 fs.writeFileSync(file, JSON.stringify(out));
 

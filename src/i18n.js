@@ -21,6 +21,11 @@ const T = {
   found: ['Zistené na poli', 'Counted on this tile'], churches: ['kostoly a modlitebne', 'places of worship'], culture: ['pamiatky, múzeá, divadlá', 'sights, museums, theatres'], science: ['vysoké školy a výskum', 'universities and research'], industry: ['priemysel', 'industry'], vines: ['vinice', 'vineyards'],
   yields: ['Výnosy', 'Yields'], wiki: ['Wikipédia', 'Wikipedia'], fly: ['Zobraziť na mape', 'Show on the map'],
   resource: ['Surovina', 'Resource'], landmark: ['Pamiatka', 'Landmark'], legendLow: ['menej', 'less'], legendHigh: ['viac', 'more'], noPark: ['mimo národného parku', 'outside national parks'],
+  inNumbers: ['Obec v číslach', 'The municipality in numbers'], change: ['Zmena počtu obyvateľov od 2021', 'Population change since 2021'], pdu: ['Nezamestnanosť', 'Unemployment'], turnout: ['Účasť vo voľbách 2023', 'Turnout in the 2023 election'],
+  bears: ['Hlásenia medveďa v okrese', 'Bear reports in the district'], election: ['Parlamentné voľby 2023', '2023 parliamentary election'], noData: ['bez údajov', 'no data'], tie: ['rovnosť hlasov', 'tie'], otherParty: ['iná strana', 'another party'],
+  report: ['Nahlásiť chybu', 'Report a mistake'], share: ['Vytvoriť kartu', 'Make a card'], shareTitle: ['Karta na zdieľanie', 'Card to share'],
+  download: ['Stiahnuť obrázok', 'Download image'], send: ['Zdieľať', 'Share'], copy: ['Kopírovať odkaz', 'Copy link'], copied: ['Odkaz skopírovaný', 'Link copied'], copyFailed: ['Kopírovanie zlyhalo', 'Copying failed'],
+  cardCredit: ['Dáta: © prispievatelia OpenStreetMap, Wikidata, ESA WorldCover. Výnosy sú herný vzorec.', 'Data: © OpenStreetMap contributors, Wikidata, ESA WorldCover. Yields are a game formula.'],
   pick: ['Kliknite na ľubovoľné pole. Každé má 4 km na šírku a skutočné údaje.', 'Click any tile. Each one is 4 km wide and holds real data.'],
 };
 export const t = (k) => { const v = T[k]; if (!v) throw new Error('missing text ' + k); return v[LANGS.indexOf(lang)]; };

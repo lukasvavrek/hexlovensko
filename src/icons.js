@@ -45,5 +45,7 @@ export const UI = {
   terrain: LANDMARK_ICONS.nature, regions: line('M12 21V3h8l-2 4 2 4h-8'), districts: line('M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15'),
   population: svg('<path fill="currentColor" d="M8 11a3.500 3.500 0 100-7 3.500 3.500 0 000 7zM16.500 11a3 3 0 100-6 3 3 0 000 6zM1 20c0-5 3-7 7-7s7 2 7 7zM16.500 20c0-3-.8-5-2-6.500 4-1.500 8.500.5 8.500 6.500z"/>'),
   elevation: line('M3 20L10 6l4 7 2-3 5 10zM7.500 11h5'), forest: svg('<path fill="currentColor" d="M12 1l6 8h-3l5 7h-6.500v6h-3v-6H4l5-7H6z"/>'),
+  bears: svg('<path fill="currentColor" d="M12 11c4 0 7 3.500 7 6.500 0 2.500-2 3.500-3.500 3.500-1.500 0-2-1-3.500-1s-2 1-3.500 1C7 21 5 20 5 17.500 5 14.500 8 11 12 11z"/><ellipse cx="4" cy="11" rx="2" ry="2.700" fill="currentColor"/><ellipse cx="9" cy="6" rx="2.200" ry="3" fill="currentColor"/><ellipse cx="15" cy="6" rx="2.200" ry="3" fill="currentColor"/><ellipse cx="20" cy="11" rx="2" ry="2.700" fill="currentColor"/>'),
+  change: line('M3 17l6-6 4 4 8-9M15 6h6v6'), jobs: line('M3 8h18v12H3zM8 8V4h8v4M3 13h18'), vote: line('M4 12v9h16v-9M2 12h20M8 12V3h8v9M10.500 7l1.500 1.500 2-2.500'),
   crop: YIELD_ICONS.food, parks: line('M12 21c-6-3-8-7-8-14l8-4 8 4c0 7-2 11-8 14zM12 21V9M12 14l3-3M12 12L9.500 9.500'),
 };

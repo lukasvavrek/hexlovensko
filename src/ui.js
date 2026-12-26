@@ -1,7 +1,9 @@
 import { LANDMARK_ICONS, RESOURCE_ICONS, UI, YIELD_ICONS } from './icons.js';
-import { LENSES } from './lenses.js';
+import { LENSES, PARTIES, percent, signed } from './lenses.js';
 import { REGION_COLORS } from './props.js';
 import { citySize } from './labels.js';
+import { openCard } from './card.js';
+import { reportUrl } from './report.js';
 import { LANDMARK_NAMES, RESOURCE_NAMES, YIELDS, getLang, num, parkName, pick, regionName, setLang, t, terrainName } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
@@ -64,7 +66,7 @@ export function createUI(map, actions) {
       + (seats.length ? '<p class="pop"><b>' + num(m.pop) + '</b> ' + t('people') + ' · ' + (getLang() === 'en' ? 'no. ' : '') + num(m.rank) + t('rank') + '</p>' : '')
       + '<p>' + (getLang() === 'sk' ? 'okres ' + esc(district.sk) : esc(district.sk) + ' district') + ', ' + esc(regionName(region)) + '</p></header>'
       + '<p class="terrain">' + terrainName(x) + '</p>'
-      + '<div class="yields" aria-label="' + t('yields') + '">' + YIELDS.map((y, i) => '<span class="' + (x.yields[i] ? '' : 'zero') + '" style="color:' + y.color + '" title="' + pick(y.name) + '">' + YIELD_ICONS[y.id] + '<b>' + x.yields[i] + '</b><small>' + pick(y.name) + '</small></span>').join('') + '</div>'
+      + '<div class="yields" aria-label="' + t('yields') + '">' + YIELDS.map((y, i) => '<span class="' + (x.yields[i] ? '' : 'zero') + '" style="color:' + y.color + '" title="' + pick(y.name) + '">' + YIELD_ICONS[y.id] + '<b>' + x.yields[i] + '</b><small>' + pick(y.name) + '</small></span>').join('') + '</div><button type="button" class="make">' + t('share') + '</button>'
       + x.landmarks.map((l) => '<section class="card"><i class="mark ' + l.type + '">' + LANDMARK_ICONS[l.type] + '</i><div><small>' + pick(LANDMARK_NAMES[l.type]) + '</small><h2>' + esc(l[getLang()]) + '</h2><p>' + esc(l[getLang() + 'Text']) + '</p>' + wiki(l.q) + '</div></section>').join('')
       + x.resources.map((r) => '<section class="card slim"><i class="res">' + RESOURCE_ICONS[r.type] + '</i><div><small>' + t('resource') + '</small><h2>' + pick(RESOURCE_NAMES[r.type]) + '</h2><p>' + esc(r.place) + '</p></div></section>').join('')
       + '<h3>' + t('cover') + '</h3><div class="cover">' + COVER.map(([k, c]) => (x[k] ? '<i style="background:' + c + ';flex:' + x[k] + '"></i>' : '')).join('') + '</div><p class="key">'
@@ -73,9 +75,13 @@ export function createUI(map, actions) {
       + row(t('peak'), x.peak && esc(x.peak[0]) + ', ' + num(x.peak[1]) + ' m')
       + row(t('inTile'), num(x.pop)) + row(t('rivers'), x.rivers.map(esc).join(', ')) + row(t('park'), x.park >= 0 && esc(parkName(map.parks[x.park])))
       + row(t('found'), counted.map(([n, k]) => t(k) + ': ' + num(n) + (k === 'industry' || k === 'vines' ? ' ha' : '')).join('<br>')) + '</dl>'
+      + '<h3>' + t('inNumbers') + (seats.length > 1 || !seats.length ? ': ' + esc(m.name) : '') + '</h3><dl>' + row(t('change'), m.change === null ? t('noData') : signed(m.change)) + row(t('pdu'), m.pdu === null ? t('noData') : percent(m.pdu))
+      + row(t('bears'), num(district.bears ?? 0)) + row(t('turnout'), m.turnout === null ? t('noData') : percent(m.turnout)) + '</dl>'
+      + '<h3>' + t('election') + '</h3><ul class="votes">' + m.shares.map((s, i) => [s, i]).sort((a, b) => b[0] - a[0]).slice(0, 5).filter(([s]) => s > 0).map(([s, i]) => '<li><span>' + PARTIES[i][0] + '</span><b>' + percent(s) + '</b><i style="width:' + s + '%;background:' + PARTIES[i][1] + '"></i></li>').join('') + '</ul>'
       + (seats.length > 1 ? '<h3>' + t('seats') + '</h3><ul class="seats">' + seats.map((s) => '<li>' + esc(s.name) + ' <b>' + num(s.pop) + '</b></li>').join('') + '</ul>' : '')
-      + '<footer>' + wiki(m.q) + '</footer>';
+      + '<footer>' + wiki(m.q) + '<a class="report" target="_blank" rel="noopener" href="' + esc(reportUrl(map, x, m)) + '">' + t('report') + '</a></footer>';
     panel.scrollTop = 0;
+    panel.querySelector('.make').onclick = (e) => { const b = e.currentTarget; b.disabled = true; openCard(map, x, m, actions.capture).finally(() => (b.disabled = false)); };
     panel.querySelector('.x').onclick = () => actions.select(null);
   }
 
@@ -89,7 +95,7 @@ export function createUI(map, actions) {
       : '<p>Slovakia drawn as the map of a turn-based strategy game. Terrain, forests, fields, rivers, roads, settlements and borders come from open data. One tile is 4 km wide and covers about 13.9 km².</p>'
         + '<h2>Controls</h2><p>Drag to move, scroll or pinch to zoom, right-drag to rotate. Keys: arrows or WASD to move, + and − to zoom, G for the grid, Esc to close.</p>'
         + '<h2>Where the numbers come from</h2><ul><li><b>Population:</b> as of 31 December 2025. The figure for a municipality comes from Wikidata. The figure for a tile is an estimate that spreads residents over built-up land.</li><li><b>The number next to a town</b> is its size in the style of classic strategy games: a size n city stands for about 1,000 × n<sup>2.8</sup> people.</li><li><b>Yields</b> are a game shorthand, not official statistics. Food comes from cropland, grassland and water, production from forests, hills and industrial land, gold from people, motorways and railways, science from universities and research, culture from sights, museums and theatres, faith from places of worship.</li><li><b>Resources</b> mark known deposits, springs and products. Some of the mines have closed. Wine appears where the most vineyards are mapped.</li><li><b>Houses, trees and models</b> are illustrative, but their density follows the data.</li></ul><h2>Sources</h2>')
-      + '<ul><li>© ' + osm + ' contributors (ODbL): ' + pick(['hranice, rieky, cesty, železnice, vrchy, pamiatky', 'boundaries, rivers, roads, railways, peaks, sights']) + '. ' + pick(['Odvodené dáta mapy', 'The derived map data']) + ' (<a href="./map.json">map.json</a>) ' + pick(['sú tiež pod licenciou ODbL.', 'are also under the ODbL.']) + '</li><li>' + wd + ' (CC0), Wikipedia: ' + pick(['obyvatelia a súradnice', 'population and coordinates']) + '</li><li>' + wc + ' (CC BY 4.0): © ESA WorldCover project / ' + pick(['obsahuje upravené dáta Copernicus Sentinel (2021)', 'contains modified Copernicus Sentinel data (2021)']) + '</li><li>' + dem + ' (Mapzen; SRTM, EU-DEM): ' + pick(['nadmorská výška', 'elevation']) + '</li></ul>'
+      + '<ul><li>© ' + osm + ' contributors (ODbL): ' + pick(['hranice, rieky, cesty, železnice, vrchy, pamiatky', 'boundaries, rivers, roads, railways, peaks, sights']) + '. ' + pick(['Odvodené dáta mapy', 'The derived map data']) + ' (<a href="./map.json">map.json</a>) ' + pick(['sú tiež pod licenciou ODbL.', 'are also under the ODbL.']) + '</li><li>' + wd + ' (CC0), Wikipedia: ' + pick(['obyvatelia a súradnice', 'population and coordinates']) + '</li><li>' + link('https://volby.statistics.sk/nrsr/nrsr2023/', pick(['Štatistický úrad SR', 'Statistical Office of the Slovak Republic'])) + ': ' + pick(['voľby do NR SR 2023', '2023 parliamentary election']) + '</li><li>' + link('https://www.upsvr.gov.sk/statistiky/mesacne-statistiky-miest-a-obci.html', pick(['Ústredie práce, sociálnych vecí a rodiny', 'Central Office of Labour, Social Affairs and Family'])) + ': ' + pick(['nezamestnanosť podľa obcí', 'unemployment by municipality']) + '</li><li>' + link('https://www.pozormedved.sk/aktualna-mapa-hlaseni/', pick(['Štátna ochrana prírody SR', 'State Nature Conservancy of the Slovak Republic'])) + ': ' + pick(['hlásenia medveďa', 'bear reports']) + '</li><li>' + wc + ' (CC BY 4.0): © ESA WorldCover project / ' + pick(['obsahuje upravené dáta Copernicus Sentinel (2021)', 'contains modified Copernicus Sentinel data (2021)']) + '</li><li>' + dem + ' (Mapzen; SRTM, EU-DEM): ' + pick(['nadmorská výška', 'elevation']) + '</li></ul>'
       + '<p class="fine">' + pick(['Nezávislý projekt. Nie je spojený so žiadnou hernou značkou ani jej vydavateľom. Dáta zostavené ', 'An independent project, not affiliated with any game brand or publisher. Data built ']) + map.meta.built + '.</p>';
     $('#about-box .x').onclick = () => $('#about-box').close();
   }
@@ -151,7 +157,7 @@ export function createUI(map, actions) {
       tip.hidden = !x;
       if (!x) return;
       const y = YIELDS.map((k, i) => (x.yields[i] ? '<span style="color:' + k.color + '">' + YIELD_ICONS[k.id] + x.yields[i] + '</span>' : '')).join('');
-      tip.innerHTML = '<b>' + esc(map.munis[x.seats[0] ?? x.muni].name) + '</b><small>' + terrainName(x) + '</small><div>' + y + '</div>';
+      tip.innerHTML = '<b>' + esc(map.munis[x.seats[0] ?? x.muni].name) + '</b><small>' + terrainName(x) + '</small>' + (lens.value ? '<strong>' + lens.value(x, map) + '</strong>' : '<div>' + y + '</div>');
       tip.style.transform = 'translate(' + Math.min(px + 16, innerWidth - 210) + 'px,' + Math.min(py + 18, innerHeight - 90) + 'px)';
     },
     citySize,

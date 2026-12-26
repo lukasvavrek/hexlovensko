@@ -1,6 +1,7 @@
 // Vector sources: OpenStreetMap (Overpass) and Wikidata.
 import { cached, get, overpass, sparql } from './lib.mjs';
 import { LANDMARKS } from './curated.mjs';
+import { fetchStatistics } from './statistics.mjs';
 
 const SK = 'area["ISO3166-1"="SK"][admin_level=2]->.a;';
 const jobs = {
@@ -65,4 +66,5 @@ await cached('wiki-geo.json', async () => {
   }
   return JSON.stringify(out);
 });
+await fetchStatistics();
 console.log('vectors done');

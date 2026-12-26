@@ -107,3 +107,22 @@ export const RIVERS = {
   2: ['Váh', 'Morava', 'Hron', 'Tisa', 'Bodrog', 'Hornád', 'Ipeľ', 'Dunajec', 'Malý Dunaj', 'Latorica', 'Laborec', 'Ondava', 'Nitra', 'Orava', 'Poprad'],
   1: ['Slaná', 'Rimava', 'Torysa', 'Topľa', 'Uh', 'Kysuca', 'Turiec', 'Žitava', 'Myjava', 'Bodva', 'Hnilec', 'Krupinica', 'Slatina', 'Cirocha', 'Muráň', 'Bebrava', 'Revúca', 'Biela Orava', 'Čierny Váh', 'Belá', 'Dolný Dudváh', 'Rajčanka', 'Rudava', 'Štiavnica', 'Handlovka', 'Olšava'],
 };
+
+// Public reports of brown bears in 2026, up to 17 December, by district. Typed from the picture the State Nature
+// Conservancy publishes at https://www.pozormedved.sk/aktualna-mapa-hlaseni/. Districts not listed had none.
+export const BEARS = {
+  date: '2026-12-17',
+  total: 2593, // as printed in the source: 1,490 + 1,103
+  reports: {
+    'Liptovský Mikuláš': 692, 'Banská Bystrica': 286, 'Prievidza': 245, 'Poprad': 177, 'Martin': 168, 'Zvolen': 85,
+    'Detva': 81, 'Žilina': 75, 'Žiar nad Hronom': 75, 'Ružomberok': 72, 'Turčianske Teplice': 68, 'Brezno': 57,
+    'Košice-okolie': 56, 'Gelnica': 43, 'Revúca': 41, 'Spišská Nová Ves': 33, 'Prešov': 31, 'Medzilaborce': 29,
+    'Trenčín': 21, 'Kežmarok': 17, 'Snina': 16, 'Vranov nad Topľou': 15, 'Dolný Kubín': 14, 'Poltár': 14,
+    'Rožňava': 13, 'Tvrdošín': 12, 'Svidník': 11, 'Stropkov': 10, 'Rimavská Sobota': 9, 'Humenné': 9,
+    'Topoľčany': 8, 'Bardejov': 8, 'Sobrance': 8, 'Ilava': 7, 'Považská Bystrica': 7, 'Stará Ľubovňa': 7,
+    'Žarnovica': 7, 'Lučenec': 7, 'Sabinov': 6, 'Banská Štiavnica': 6, 'Čadca': 5, 'Kysucké Nové Mesto': 5,
+    'Krupina': 5, 'Bytča': 4, 'Púchov': 4, 'Levice': 4, 'Bánovce nad Bebravou': 3, 'Nové Mesto nad Váhom': 3,
+    'Námestovo': 2, 'Partizánske': 2, 'Nitra': 2, 'Levoča': 2, 'Skalica': 1, 'Myjava': 1,
+    'Piešťany': 1, 'Bratislava': 1, 'Zlaté Moravce': 1, 'Veľký Krtíš': 1,
+  },
+};
