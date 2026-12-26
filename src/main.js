@@ -307,7 +307,7 @@ async function start() {
   saveLink.now = () => {
     const g = controls.target, [wx, wz, wd] = wholeView(), d = camera.position.distanceTo(g), turn = controls.getAzimuthalAngle(), tilt = controls.getPolarAngle() - TILT;
     const whole = Math.hypot(g.x - wx, g.z - wz) < 0.3 && Math.abs(d - wd) < 0.5 && Math.abs(turn) < 0.01 && Math.abs(tilt) < 0.01;
-    const text = writeLink({ ...ui.state(), at: whole ? null : [g.x, g.z, d, Math.abs(turn) < 0.01 ? 0 : turn, Math.abs(tilt) < 0.01 ? 0 : tilt] });
+    const text = writeLink({ ...ui.state(), at: whole && !ui.view()?.tile && !ui.view()?.area ? null : [g.x, g.z, d, Math.abs(turn) < 0.01 ? 0 : turn, Math.abs(tilt) < 0.01 ? 0 : tilt] });
     history.replaceState(null, '', text ? '#' + text : location.pathname + location.search);
   };
   const ui = createUI(map, actions), canvas = renderer.domElement;
@@ -368,6 +368,7 @@ async function start() {
       redraw();
     } else if (view?.tile) actions.flyToTile(view.tile);
     else if (view?.area) actions.flyToArea(view.area);
+    else actions.whole();
   }
   if (location.hash.length > 1) await openLink();
   addEventListener('hashchange', openLink);

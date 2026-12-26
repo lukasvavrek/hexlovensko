@@ -93,6 +93,7 @@ dd { margin: 0; }
 .rows.sights button { justify-content: flex-start; }
 .rows i.mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--tone, #6b4a30); color: #fff; font-size: 14px; }
 .rank button { display: grid; grid-template-columns: 24px 1fr auto; gap: 2px 6px; width: 100%; padding: 5px 8px 6px; border-radius: 3px; text-align: left; line-height: 1.2; }
+.more { margin: 6px 0 2px 38px; color: var(--dim); }
 .rank i { color: var(--dim); font-style: normal; }
 .rank small { color: var(--dim); font-size: 13.500px; }
 .rank u { grid-column: 2 / -1; height: 4px; min-width: 2px; border-radius: 2px; }

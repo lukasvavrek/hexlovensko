@@ -33,10 +33,10 @@ async function drawCard(map, x, m, view) {
   c.drawImage(view, 0, 0, W, VIEW);
   c.fillStyle = GOLD;
   c.fillRect(0, VIEW, W, 6);
-  c.fillStyle = REGION_COLORS[x.region];
+  c.fillStyle = REGION_COLORS[map.districts[m.district].region];
   c.fillRect(56, VIEW + 44, 10, 142);
 
-  const seat = x.seats.length > 0, sk = getLang() !== 'en', district = map.districts[x.district].sk;
+  const seat = x.seats.length > 0, sk = getLang() !== 'en', district = map.districts[m.district].sk;
   const name = seat ? m.name : t('wild') + ' ' + m.name;
   c.fillStyle = CHALK;
   fit(c, name, 76, W - 146, 'Alegreya');
@@ -46,7 +46,7 @@ async function drawCard(map, x, m, view) {
   c.fillText(line, 90, VIEW + 146);
   c.fillStyle = DIM;
   c.font = '400 30px "Alegreya Sans"';
-  c.fillText((sk ? 'okres ' + district : district + ' district') + ', ' + regionName(map.regions[x.region]), 90, VIEW + 184);
+  c.fillText((sk ? 'okres ' + district : district + ' district') + ', ' + regionName(map.regions[map.districts[m.district].region]), 90, VIEW + 184);
 
   const gap = 12, bw = (W - 112 - gap * 5) / 6, top = VIEW + 218;
   c.textAlign = 'center';
@@ -83,7 +83,7 @@ export async function openCard(map, x, m, capture) {
   const canvas = await drawCard(map, x, m, capture(x, W, VIEW));
   const blob = await new Promise((r) => canvas.toBlob(r, 'image/png'));
   const file = new File([blob], 'hexlovensko-' + map.plain(m.name).replace(/[^a-z0-9]+/g, '-') + '.png', { type: 'image/png' });
-  const url = URL.createObjectURL(blob), link = tileUrl(x);
+  const url = URL.createObjectURL(blob), link = tileUrl(x, m, map);
   const canSend = !!navigator.canShare?.({ files: [file] });
   box.innerHTML = '<button type="button" class="x" aria-label="' + t('close') + '">' + UI.close + '</button><h1>' + t('shareTitle') + '</h1><img alt="" src="' + url + '" width="' + W + '" height="' + H + '"><div class="acts">'
     + (canSend ? '<button type="button" class="send">' + t('send') + '</button>' : '') + '<button type="button" class="save">' + t('download') + '</button><button type="button" class="copy">' + t('copy') + '</button></div>';

@@ -43,6 +43,7 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 - Never average percentages of municipalities. Take district, region and country figures from `totals.json`. The build prints the national turnout and first party per election: compare them with the official results after a change.
 - Two national figures are typed into `pipeline/countries.mjs`, because the tables per municipality are incomplete: listed voters in 2023 (Slovakia, voters abroad) and unemployment (Czechia, about 8,500 job seekers without a municipality). Change the second one together with `UNEMPLOYMENT_MONTH`. Czech districts can be about 0.1 points low for the same reason.
 - Rankings by share leave out municipalities under 1,000 residents (`MIN_PEOPLE` in `src/areas.js`).
+- A tile can hold several municipalities. A view opened by name carries `muni`, and the panel, the card and the link must show that one, not the largest. Its district is `m.district`, not the district of the tile.
 - Links in the old form `#q,r` are on shared cards and in GitHub issues. Keep them working.
 - A lens that shows a number needs a `scale` with `pos` and its inverse `back`, or the range filter shows wrong limits.
 - Yields are a game shorthand. The About box explains the formulas, so change both together.

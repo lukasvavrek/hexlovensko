@@ -10,7 +10,7 @@ import { openCard } from './card.js';
 import { reportUrl } from './report.js';
 import { ABOUT_CS } from './cs.js';
 import { key } from './data.js';
-import { COUNTRY, LANGS, LANDMARK_NAMES, RESOURCE_NAMES, YIELDS, getLang, num, parkName, pick, regionName, setLang, t, terrainName } from './i18n.js';
+import { COUNTRY, LANGS, LANDMARK_NAMES, RESOURCE_NAMES, YIELDS, getLang, num, parkName, pick, setLang, t, terrainName } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const wiki = (q) => (q ? '<a class="wiki" target="_blank" rel="noopener" href="https://www.wikidata.org/wiki/Special:GoToLinkedPage/' + getLang() + 'wiki/' + q + '">' + t('wiki') + '</a>' : '');
@@ -61,7 +61,7 @@ export function createUI(map, actions) {
   function years(of) {
     return '<div class="years" role="group" aria-label="' + t('electionYear') + '">' + YEARS.map((y) => {
       const w = of?.muni ? election(y) && winner(of.muni, y) : of?.area && first(of.area.vote(y));
-      const v = !of && currentParty() && view?.rank?.metric !== 'turnout' && map.areas.country.vote(y), i = v ? v.parties.indexOf(currentParty()) : -1;
+      const party = of ? of.rank?.metric === 'party' && of.rank.party : currentParty(), v = party && map.areas.country.vote(y), i = v ? v.parties.indexOf(party) : -1;
       return '<button type="button" data-year="' + y + '" aria-pressed="' + (y === currentYear()) + '"' + (w ? ' title="' + esc(w.name) + (w.share === undefined ? '' : ' ' + percent(w.share)) + '" style="--won:' + w.color + '"' : '') + '>' + y + (v ? '<small>' + (i < 0 ? '–' : num(v.shares[i]) + ' %') + '</small>' : '') + '</button>';
     }).join('') + '</div>';
   }
@@ -75,10 +75,12 @@ export function createUI(map, actions) {
         + '<p class="turnout">' + t('turnout') + ': ' + (r.turnout === null ? t('noData') : percent(r.turnout) + (same ? '' : versus(map, r.turnout, whole.turnout, percent))) + '</p>' + (same ? '' : '<p class="fine">' + t('greyNote') + '</p>'));
   }
   const municipality = (x) => map.munis[x.seats.length ? x.seats.reduce((a, b) => (map.munis[b].pop > map.munis[a].pop ? b : a)) : x.muni];
+  /** The municipality a view is about: the one chosen by name, or the largest on the tile. */
+  const subject = (v) => v.muni ?? municipality(v.tile);
   function renderBallot() {
     if (view?.rank) return show(view);
     const box = $('#ballot');
-    if (box) box.innerHTML = ballot(view.area ? { area: view.area } : { muni: municipality(current) });
+    if (box) box.innerHTML = ballot(view.area ? { area: view.area } : { muni: subject(view) });
   }
   const pastRows = (x) => (timeReady() ? MOMENTS.slice(0, -1).map((m) => [pick(m.short), past(x, map, m.year)]).filter(([, v]) => v).map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('') : '');
   let wanted = currentYear();
@@ -91,14 +93,14 @@ export function createUI(map, actions) {
   }
   /** Draws everything that depends on the election year or the chosen party. */
   function refreshVote() {
-    focus.lo = 0;
-    focus.hi = 1;
-    renderLegend();
+    if (lens.id === 'vote') { focus.lo = 0; focus.hi = 1; }
     renderBallot();
+    renderLegend();
     actions.lens(lens);
   }
   function pickParty(name) {
     setParty(name || null);
+    if (name && view?.rank) view.rank.party = name;
     if (lens.id === 'vote') refreshVote(); else setLens('vote');
   }
 
@@ -162,7 +164,7 @@ export function createUI(map, actions) {
     say();
   }
 
-  const top = () => '<div class="ornament"></div><button type="button" class="x" aria-label="' + t('close') + '">' + UI.close + '</button>' + (view.from ? '<button type="button" class="link back">' + UI.back + (view.from.rank ? t('ranks') : esc(view.from.area ? areaTitle(view.from.area) : municipality(view.from.tile).name)) + '</button>' : '');
+  const top = () => '<div class="ornament"></div><button type="button" class="x" aria-label="' + t('close') + '">' + UI.close + '</button>' + (view.from ? '<button type="button" class="link back">' + UI.back + (view.from.rank ? t('ranks') : esc(view.from.area ? areaTitle(view.from.area) : subject(view.from).name)) + '</button>' : '');
   const coverBar = (x) => '<div class="cover">' + COVER.map(([k, c]) => (x[k] ? '<i style="background:' + c + ';flex:' + x[k] + '"></i>' : '')).join('') + '</div><p class="key">' + COVER.filter(([k]) => x[k] >= 1).map(([k, c]) => '<span><i style="background:' + c + '"></i>' + t(k) + ' ' + x[k] + ' %</span>').join('') + '</p>';
 
   /** Shows { tile }, { area }, { rank } or nothing. `from` in it is the view to go back to. */
@@ -174,11 +176,12 @@ export function createUI(map, actions) {
     document.body.classList.toggle('has-panel', !!next);
     if (!next) return;
     $('#hint').hidden = true;
+    if (next.rank?.metric === 'party' && !election().parties.includes(next.rank.party)) next.rank.party = election().parties.includes(currentParty()) ? currentParty() : election().parties[0];
     if (next.tile) renderTile(next.tile);
     else {
-      panel.innerHTML = top() + (next.area ? areaPanel(map, next.area, { cover: coverBar, ballot }) : rankPanel(map, next.rank, years));
+      panel.innerHTML = top() + (next.area ? areaPanel(map, next.area, { cover: coverBar, ballot }) : rankPanel(map, next.rank, () => years({ rank: next.rank })));
       for (const id of ['metric', 'party']) if ($('#panel #' + id)) $('#panel #' + id).onchange = (e) => {
-        if (id === 'metric') { view.rank.metric = e.target.value; actions.open(view); if (e.target.value === 'party' && lens.id === 'vote') refreshVote(); } else { setParty(e.target.value); refreshVote(); }
+        if (id === 'metric') { view.rank.metric = e.target.value; actions.open(view); } else { view.rank.party = e.target.value; if (lens.id === 'vote' && currentParty()) pickParty(e.target.value); else actions.open(view); }
         $('#panel #' + id)?.focus();
       };
     }
@@ -196,26 +199,27 @@ export function createUI(map, actions) {
     else if (d.party !== undefined) pickParty(d.party);
     else if (d.moment) pickMoment(+d.moment);
     else if (d.area) go({ area: map.areas.list.get(d.area) });
-    else if (d.muni) go({ tile: map.munis[d.muni].tile });
+    else if (d.muni) go({ tile: map.munis[d.muni].tile, muni: map.munis[d.muni] });
     else if (d.tile) go({ tile: map.tiles[d.tile] });
-    else if (d.rank) go({ rank: { metric: d.rank, level: view?.area?.kind === 'region' || view?.area?.kind === 'country' ? 'region' : 'district', up: false } });
-    else if (d.level) { view.rank.level = d.level; actions.open(view); }
-    else if (d.up !== undefined) { view.rank.up = !view.rank.up; actions.open(view); }
+    else if (d.rank) go({ rank: { metric: d.rank, party: currentParty(), level: view?.area?.kind === 'region' || view?.area?.kind === 'country' ? 'region' : 'district', up: false } });
+    else if (d.count) { const at = $('#panel').querySelectorAll('.rank li').length; view.rank.count = +d.count; actions.open(view); $('#panel').querySelectorAll('.rank button')[at]?.focus({ preventScroll: true }); }
+    else if (d.level) { view.rank.count = undefined; view.rank.level = d.level; actions.open(view); $('#panel [data-level=' + d.level + ']').focus({ preventScroll: true }); }
+    else if (d.up !== undefined) { view.rank.up = !view.rank.up; actions.open(view); $('#panel [data-up]').focus({ preventScroll: true }); }
     else if (d.reset !== undefined) { focus.lo = 0; focus.hi = 1; renderLegend(); actions.lens(lens); }
-    else if (d.lens && b.closest('#panel')) { if (lens.id !== d.lens) setLens(d.lens); if (innerWidth <= 760) actions.open(null); }
+    else if (d.lens && b.closest('#panel')) { if (d.lens === 'vote') pickParty(view.rank.party); else if (lens.id !== d.lens) setLens(d.lens); if (innerWidth <= 760) actions.open(null); }
   }
 
   function renderTile(x) {
     const panel = $('#panel');
-    const seats = x.seats.map((i) => map.munis[i]).sort((a, b) => b.pop - a.pop), m = seats[0] ?? map.munis[x.muni];
+    const seats = x.seats.map((i) => map.munis[i]).sort((a, b) => b.pop - a.pop), m = subject(view);
     const kind = m.name === map.meta.capital && seats.length ? t('capital') : !seats.length ? t('wild') : m.kind ? pick(m.kind.name) : m.town ? t('town') : t('village');
-    const district = map.districts[x.district], region = map.regions[x.region];
+    const own = map.areas.districts[m.district], district = map.districts[x.district], region = own.region;
     const row = (k, v) => (v ? '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>' : '');
     const counted = [[x.counts[0], 'churches'], [x.counts[1], 'culture'], [x.counts[2], 'science'], [x.counts[3], 'industry'], [x.counts[4], 'vines']].filter(([n]) => n > 0);
     panel.innerHTML = top()
-      + '<header style="--region:' + REGION_COLORS[x.region] + '"><p>' + kind + '</p><h1>' + esc(m.name) + '</h1>'
+      + '<header style="--region:' + REGION_COLORS[map.districts[m.district].region] + '"><p>' + kind + '</p><h1>' + esc(m.name) + '</h1>'
       + (seats.length ? '<p class="pop"><b>' + num(m.pop) + '</b> ' + t('people') + ' · ' + (getLang() === 'en' ? 'no. ' : '') + num(m.rank) + t('rank') + '</p>' : '')
-      + '<p><button type="button" class="link" data-area="' + map.areas.districts[x.district].id + '">' + esc(areaTitle(map.areas.districts[x.district])) + '</button>, <button type="button" class="link" data-area="' + region.code + '">' + esc(regionName(region)) + '</button></p></header>'
+      + '<p><button type="button" class="link" data-area="' + own.id + '">' + esc(areaTitle(own)) + '</button>, <button type="button" class="link" data-area="' + region.id + '">' + esc(region.name()) + '</button></p></header>'
       + '<p class="terrain">' + terrainName(x) + '</p>'
       + '<div class="yields" aria-label="' + t('yields') + '">' + YIELDS.map((y, i) => '<span class="' + (x.yields[i] ? '' : 'zero') + '" style="color:' + y.color + '" title="' + pick(y.name) + '">' + YIELD_ICONS[y.id] + '<b>' + x.yields[i] + '</b><small>' + pick(y.name) + '</small></span>').join('') + '</div><button type="button" class="make">' + t('share') + '</button>'
       + x.landmarks.map((l) => '<section class="card"><i class="mark ' + l.type + '">' + LANDMARK_ICONS[l.type] + '</i><div><small>' + pick(LANDMARK_NAMES[l.type]) + '</small><h2>' + esc(l[getLang()]) + '</h2><p>' + esc(l[getLang() + 'Text']) + '</p>' + wiki(l.q) + '</div></section>').join('')
@@ -229,7 +233,7 @@ export function createUI(map, actions) {
       + (map.meta.bears ? row(t('bears'), num(district.bears ?? 0)) : '') + '</dl>'
       + '<section id="ballot">' + ballot({ muni: m }) + '</section>'
       + '<h3>' + t('past') + '</h3><dl id="past">' + pastRows(x) + '</dl>'
-      + (seats.length > 1 ? '<h3>' + t('seats') + '</h3><ul class="seats">' + seats.map((s) => '<li>' + esc(s.name) + ' <b>' + num(s.pop) + '</b></li>').join('') + '</ul>' : '')
+      + (seats.length > 1 ? '<h3>' + t('seats') + '</h3><ul class="seats">' + seats.map((s) => '<li><button type="button" class="link" data-muni="' + s.i + '">' + esc(s.name) + '</button> <b>' + num(s.pop) + '</b></li>').join('') + '</ul>' : '')
       + '<footer>' + wiki(m.q) + '<a class="report" target="_blank" rel="noopener" href="' + esc(reportUrl(map, x, m)) + '">' + t('report') + '</a></footer>';
     if (!historyReady()) loadHistory(map).then(() => view?.tile && renderBallot(), () => {}); // the year buttons show the message if this fails
     if (!timeReady()) loadTime(map).then(() => { if ($('#past') && current) $('#past').innerHTML = pastRows(current); }, () => { if ($('#past')) $('#past').textContent = t('timeFailed'); });
@@ -256,8 +260,8 @@ export function createUI(map, actions) {
   // --- Search ---
   const index = [
     ...map.landmarks.map((l) => ({ names: [l[LANGS[0]], l.en], keys: [map.plain(l[LANGS[0]]), map.plain(l.en)], tile: l.tile, weight: 5e4, note: () => pick(LANDMARK_NAMES[l.type]) })),
-    ...map.munis.map((m) => ({ names: [m.name, m.name], keys: [m.find], tile: m.tile, weight: m.pop, note: () => map.districts[m.district].sk + ' · ' + num(m.pop) })),
-    ...[...map.areas.regions, ...map.areas.districts].map((a) => ({ area: a, keys: [map.plain(a.name()), map.plain(areaTitle(a)), ...(a.kind === 'district' ? ['okres ' + map.plain(a.name())] : [])], weight: 0, note: () => t(a.kind) })),
+    ...map.munis.map((m) => ({ names: [m.name, m.name], keys: [m.find], tile: m.tile, muni: m, weight: m.pop, note: () => map.districts[m.district].sk + ' · ' + num(m.pop) })),
+    ...[...map.areas.regions, ...map.areas.districts].map((a) => ({ area: a, get keys() { return [map.plain(a.name()), map.plain(areaTitle(a)), ...(a.kind === 'district' ? ['okres ' + map.plain(a.name())] : [])]; }, weight: 0, note: () => t(a.kind) })),
     ...map.tiles.filter((x) => x.home && x.peak).map((x) => ({ names: [x.peak[0], x.peak[0]], keys: [map.plain(x.peak[0])], tile: x, weight: x.peak[1], note: () => num(x.peak[1]) + ' m' })),
   ];
   const input = $('#q'), list = $('#results');
@@ -268,7 +272,7 @@ export function createUI(map, actions) {
     list.innerHTML = found.length ? found.map((f, i) => '<li role="option" id="r' + i + '" data-i="' + i + '" aria-selected="' + (i === active) + '">' + esc(f.area ? areaTitle(f.area) : f.names[getLang() !== 'en' ? 0 : 1]) + '<small>' + esc(f.note()) + '</small></li>').join('') : '<li class="none">' + t('nothing') + '</li>';
     if (found.length) input.setAttribute('aria-activedescendant', 'r' + active); else input.removeAttribute('aria-activedescendant');
   };
-  const pickFound = (f) => { if (!f) return; input.value = ''; found = []; draw(); input.blur(); actions.open(f.area ? { area: f.area } : { tile: f.tile }, true); };
+  const pickFound = (f) => { if (!f) return; input.value = ''; found = []; draw(); input.blur(); actions.open(f.area ? { area: f.area } : { tile: f.tile, muni: f.muni }, true); };
   input.oninput = () => {
     const q = map.plain(input.value.trim());
     active = 0;
@@ -314,7 +318,7 @@ export function createUI(map, actions) {
   addEventListener('pointerdown', (e) => { if (!$('#more').hidden && !e.target.closest('#more, #open-more')) openMore(false); });
   for (const id of ['#legend', '#panel', '#totals']) $(id).addEventListener('click', follow);
   $('#stats').onclick = () => actions.open({ area: map.areas.country }, true);
-  $('#ranks').onclick = () => (view?.rank ? actions.open(null) : actions.open({ rank: { metric: METRICS.find((m) => m.lens === lens.id && (m.id !== 'party' || currentParty()))?.id ?? 'people', level: 'district', up: false } }));
+  $('#ranks').onclick = () => (view?.rank ? actions.open(null) : actions.open({ rank: { metric: METRICS.find((m) => m.lens === lens.id && (m.id !== 'party' || currentParty()))?.id ?? 'people', party: currentParty(), level: 'district', up: false } }));
   $('#link').onclick = async () => {
     const b = $('#link');
     let text = 'copied';
@@ -338,23 +342,24 @@ export function createUI(map, actions) {
     show,
     /** What the address bar should keep. */
     state: () => ({
-      tile: current ? current.q + ',' + current.r : null, area: view?.area?.id, rank: view?.rank && [view.rank.metric, view.rank.level, ...(view.rank.up ? ['up'] : [])].join('.'),
-      lens: lens.id === 'terrain' ? null : lens.id, year: lens.id === 'history' ? moment().year : currentYear() === YEARS.at(-1) ? null : currentYear(),
-      party: lens.id === 'vote' || view?.rank?.metric === 'party' ? currentParty() : null, only: filtered() ? Math.round(focus.lo * 100) + '-' + Math.round(focus.hi * 100) : null,
+      tile: current ? current.q + ',' + current.r : null, muni: view?.muni && view.muni !== municipality(current) ? view.muni.q : null, area: view?.area?.id, rank: view?.rank && [view.rank.metric, view.rank.level, ...(view.rank.up ? ['up'] : [])].join('.'),
+      lens: lens.id === 'terrain' ? null : lens.id, period: lens.id === 'history' ? moment().year : null, year: currentYear() === YEARS.at(-1) ? null : currentYear(), of: view?.rank?.metric === 'party' ? view.rank.party : null,
+      party: lens.id === 'vote' ? currentParty() : null, only: filtered() ? Math.round(focus.lo * 100) + '-' + Math.round(focus.hi * 100) : null,
     }),
     /** Brings back a state from a link. Unknown parts are ignored. Returns the view it opened, if any. */
     async restore(s) {
-      const id = lensesFor(map).some((l) => l.id === s.lens) ? s.lens : 'terrain', vote = id !== 'history';
+      const id = lensesFor(map).some((l) => l.id === s.lens) ? s.lens : 'terrain';
       setParty(null);
-      await setYear(map, vote && YEARS.includes(+s.year) ? +s.year : YEARS.at(-1)).catch(() => {});
+      await setYear(map, YEARS.includes(+s.year) ? +s.year : YEARS.at(-1)).catch(() => {});
       wanted = currentYear();
-      if (vote && election().parties.includes(s.party)) setParty(s.party);
-      if (id === 'history') setMoment(Math.max(0, MOMENTS.findIndex((m) => m.year === +s.year)));
+      if (id === 'vote' && election().parties.includes(s.party)) setParty(s.party);
+      if (id === 'history') setMoment(Math.max(0, MOMENTS.findIndex((m) => m.year === +s.period)));
       setLens(id);
       const only = /^(\d+)-(\d+)$/.exec(s.only ?? '');
       if (only && lens.scale?.(map) && +only[1] < +only[2] && +only[2] <= 100) { focus.lo = only[1] / 100; focus.hi = only[2] / 100; renderLegend(); actions.lens(lens); }
       const [metric, level, up] = (s.rank ?? '').split('.'), tile = /^-?\d+,-?\d+$/.test(s.tile ?? '') && map.byKey.get(key(...s.tile.split(',').map(Number)));
-      const next = tile?.home ? { tile } : map.areas.list.has(s.area) ? { area: map.areas.list.get(s.area) } : metricOf(metric) ? { rank: { metric, level: ['region', 'district', 'muni'].includes(level) ? level : 'district', up: up === 'up' } } : null;
+      const muni = s.muni && tile?.seats?.map((i) => map.munis[i]).find((m) => m.q === s.muni);
+      const next = tile?.home ? { tile, muni } : map.areas.list.has(s.area) ? { area: map.areas.list.get(s.area) } : metricOf(metric) ? { rank: { metric, level: ['region', 'district', 'muni'].includes(level) ? level : 'district', up: up === 'up', party: s.of } } : null;
       actions.open(next);
       return next;
     },

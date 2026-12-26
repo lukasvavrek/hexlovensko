@@ -1,7 +1,7 @@
 // The panels about an area (country, region, district) and the rankings.
 import { GROUPS, METRICS, MIN_PEOPLE, metricOf, percent, placeOf, ranking, signed } from './areas.js';
-import { color, currentParty, currentYear, election, setParty } from './elections.js';
-import { LANDMARK_ICONS, UI, YIELD_ICONS } from './icons.js';
+import { color, currentYear, election } from './elections.js';
+import { LANDMARK_ICONS, YIELD_ICONS } from './icons.js';
 import { REGION_COLORS } from './props.js';
 import { YIELDS, getLang, num, pick, t } from './i18n.js';
 
@@ -42,15 +42,13 @@ export function areaPanel(map, a, { cover, ballot }) {
 export function rankPanel(map, r, years) {
   const metric = metricOf(r.metric), levels = metric.muni ? LEVELS : LEVELS.slice(0, 2);
   if (!levels.includes(r.level)) r.level = 'district';
-  if (metric.id === 'party' && !currentParty()) setParty(election().parties[0]);
-  const rows = ranking(map, metric, r.level, r.up), top = Math.max(...rows.map((o) => Math.abs(o.value)), 0.001), c = metric.id === 'party' ? color(currentParty()) : metric.color ?? '#d9b45b', whole = metric.of(map.areas.country);
+  const rows = ranking(map, metric, r.level, r.up, r.party), top = Math.max(...rows.map((o) => Math.abs(o.value)), 0.001), c = metric.id === 'party' ? color(r.party) : metric.color ?? '#d9b45b', whole = metric.of(map.areas.country, r.party);
   const option = (m) => '<option value="' + m.id + '"' + (m === metric ? ' selected' : '') + '>' + pick(m.name) + '</option>';
   const note = [metric.yield !== undefined && t('yieldNote'), metric.small && r.level === 'muni' && t('smallNote') + num(MIN_PEOPLE) + '.'].filter(Boolean).join(' ');
   return '<header class="plain"><h1>' + t('ranks') + '</h1></header><select id="metric" aria-label="' + t('ranks') + '">' + GROUPS.map((g, i) => '<optgroup label="' + pick(g) + '">' + METRICS.filter((m) => m.group === i).map(option).join('') + '</optgroup>').join('') + '</select>'
-    + (metric.year ? years() : '') + (metric.id === 'party' ? '<select id="party" aria-label="' + pick(metric.name) + '">' + election().parties.map((p) => '<option' + (p === currentParty() ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select>' : '')
+    + (metric.year ? years() : '') + (metric.id === 'party' ? '<select id="party" aria-label="' + pick(metric.name) + '">' + election().parties.map((p) => '<option' + (p === r.party ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</select>' : '')
     + '<div class="tabs" role="group">' + levels.map((l) => '<button type="button" data-level="' + l + '" aria-pressed="' + (l === r.level) + '">' + t(l === 'muni' ? 'munis' : l + 's') + '</button>').join('') + '</div>'
     + '<p class="order"><span>' + (whole === null ? '' : map.areas.country.name() + ': <b>' + metric.text(whole) + '</b>') + '</span><button type="button" class="link" data-up>' + t(r.up ? 'fromLow' : 'fromHigh') + '</button></p>'
-    + (rows.length ? '<ol class="rank">' + rows.slice(0, SHOWN).map(({ item, value }, i) => '<li><button type="button" ' + (r.level === 'muni' ? 'data-muni="' + item.i + '"' : 'data-area="' + item.id + '"') + '><i>' + (i + 1) + '</i><span>' + esc(r.level === 'muni' ? item.name : item.name()) + (r.level === 'muni' ? ' <small>' + esc(map.districts[item.district].sk) + '</small>' : '') + '</span><b>' + metric.text(value) + '</b><u style="width:' + (100 * Math.abs(value)) / top + '%;background:' + (value < 0 ? '#c9705c' : c) + '"></u></button></li>').join('') + '</ol>' : '<p>' + t('noData') + '</p>')
+    + (rows.length ? '<ol class="rank">' + rows.slice(0, r.count ?? SHOWN).map(({ item, value }, i) => '<li><button type="button" ' + (r.level === 'muni' ? 'data-muni="' + item.i + '"' : 'data-area="' + item.id + '"') + '><i>' + (i + 1) + '</i><span>' + esc(r.level === 'muni' ? item.name : item.name()) + (r.level === 'muni' ? ' <small>' + esc(map.districts[item.district].sk) + '</small>' : '') + '</span><b>' + metric.text(value) + '</b><u style="width:' + (100 * Math.abs(value)) / top + '%;background:' + (value < 0 ? '#c9705c' : c) + '"></u></button></li>').join('') + '</ol>' + (rows.length > (r.count ?? SHOWN) ? '<button type="button" class="link more" data-count="' + ((r.count ?? SHOWN) + 50) + '">' + t('showMore') + '</button>' : '') : '<p>' + t('noData') + '</p>')
     + (note ? '<p class="fine">' + note + '</p>' : '') + (metric.lens ? '<button type="button" class="make" data-lens="' + metric.lens + '">' + t('fly') + '</button>' : '');
 }
-export const rankIcon = UI.ranks;
