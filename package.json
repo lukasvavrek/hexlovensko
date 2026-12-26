@@ -1,0 +1,23 @@
+{
+  "name": "hexlovensko",
+  "version": "1.0.0",
+  "description": "Slovakia as a strategy-game hex map, built from open data",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "data": "node pipeline/1-fetch-vectors.mjs && node pipeline/2-fetch-rasters.mjs && node pipeline/3-build.mjs"
+  },
+  "type": "module",
+  "dependencies": {
+    "@fontsource/alegreya": "^6.0.0",
+    "@fontsource/alegreya-sans": "^6.0.0",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "geotiff": "^3.0.5",
+    "pngjs": "^7.0.0",
+    "vite": "^8.4.6"
+  },
+  "private": true
+}
