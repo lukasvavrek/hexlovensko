@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { LANDMARK_ICONS, RESOURCE_ICONS } from './icons.js';
 import { REGION_COLORS } from './props.js';
-import { siteName } from './history.js';
+import { KINDS, siteName } from './history.js';
 import { LANDMARK_NAMES, RESOURCE_NAMES, getLang, pick } from './i18n.js';
 
 /** Classic city size: a size n city stands for 1,000 * n^2.8 people. */
@@ -39,11 +39,15 @@ export function createLabels(map, height, layer) {
     it.muni = m;
   }
 
-  let sitesOn = false;
-  /** Labels of strongholds, shown only in the 9th century of the history view. */
+  let shown = [];
+  /** Labels of strongholds, fortresses and pledged towns, shown only in their moment of the history view. */
   function showSites(list) {
-    sitesOn = list.length > 0;
-    if (sitesOn && !items.some((i) => i.site)) for (const s of list) add(s.tile, 'site', '', 1e8, 999, 0.25).site = s;
+    shown = list;
+    for (const s of list) if (!items.some((i) => i.site === s)) {
+      const it = add(s.tile, 'site', '', 1e8 - s.kind, 999, 0.25);
+      it.site = s;
+      it.el.style.background = KINDS[s.kind][0];
+    }
     relabel();
   }
   const relabel = () => {
@@ -62,7 +66,7 @@ export function createLabels(map, height, layer) {
     placed = [];
     const show = [];
     for (const i of items) {
-      let ok = distance < i.far && (!i.site || sitesOn);
+      let ok = distance < i.far && (!i.site || shown.includes(i.site));
       if (ok) {
         v.copy(i.p).project(camera);
         i.x = ((v.x + 1) / 2) * width;

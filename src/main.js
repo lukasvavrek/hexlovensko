@@ -50,15 +50,15 @@ async function start() {
   // Borders of the old counties and lands, built when the history view first needs them.
   const oldLines = new Map();
   function showBorders(l) {
-    const year = l.id === 'history' ? moment().year : 9999, old = year === 1910 || year === 1918;
-    if (old && timeReady() && !oldLines.has(year)) {
+    const year = l.id === 'history' ? moment().year : 9999, old = l.id === 'history' && year !== 9999 && timeReady() && !sites().length;
+    if (old && !oldLines.has(year)) {
       const m = buildBorders(map, height, (x) => (x.home ? unitOf(x, year) : -1), () => '#2b1f17', 0.09);
       oldLines.set(year, m);
       scene.add(m);
     }
     for (const [y, m] of oldLines) m.visible = y === year;
     regionLines.visible = year === 9999;
-    labels.showSites(year === 0 ? sites() : []);
+    labels.showSites(l.id === 'history' ? sites() : []);
   }
   scene.add(buildRivers(map, height), roads, props.group, props.trees, regionLines, districtLines);
 

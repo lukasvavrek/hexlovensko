@@ -17,7 +17,7 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 - `pipeline/statistics.mjs`: election, unemployment and population change per municipality, joined by the six-digit municipality code. To move to a newer month, change `UNEMPLOYMENT_MONTH`. Bear reports come from a picture, so they are typed into `curated.mjs` with a checksum.
 - `pipeline/statistics-cz.mjs`: the Czech counterpart. Unemployment stays at December 2024, the last month published per municipality. There is no Czech bear view.
 - `pipeline/elections.mjs`: parliamentary elections before the latest one, since 2006, written to `public/elections.json` and `public/elections-cz.json`. The site loads them only when a visitor opens a tile or picks an earlier year.
-- `pipeline/history.mjs`: strongholds of the 9th century, Hungarian counties or Czech lands in 1910, and 1918, written to `public/history.json` and `public/history-cz.json`. Borders come from OpenHistoricalMap (CC0). The site loads them when a visitor opens a tile or the history view.
+- `pipeline/history.mjs`: strongholds of the 9th century, fortresses (Slovakia) or lands (Czechia) in 1582, counties or lands in 1910, 1918 and 1942, written to `public/history.json` and `public/history-cz.json`. Borders come from OpenHistoricalMap (CC0). The site loads them when a visitor opens a tile or the history view.
 - `public/map.json`, `public/map-cz.json`: the generated maps. Never edit them by hand.
 - `index.html`, `cz/index.html`: one page per country. `data-country` and `data-map` on `<html>` tell the code which one it is.
 - `src/cs.js`: Czech texts, keyed by the Slovak original in the code, and the English texts that differ for Czechia.
@@ -33,7 +33,10 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 - The build prints municipalities that lost their votes or unemployment figure in the join. Only votes from abroad (`Cudzina`, `999997`) may be missing. The four Czech military areas have no residents, so they have no votes.
 - `LATEST` in `src/elections.js` follows the party order the build prints for the latest election. Every party in `public/elections*.json` needs a short name in `pipeline/elections.mjs` and a colour in `src/elections.js`.
 - The build stops if Slovak municipalities do not add up to their district total in the 2006, 2010 and 2012 elections. Those three years have no turnout per municipality. A municipality founded after an election has no data for it. Borovce has none for 2016, because the official table leaves it blank.
-- The borders of Great Moravia are not known. Show strongholds only, never a border.
+- The borders of Great Moravia are not known, and the Ottoman frontier was never a firm line. Show places only, never a border. OpenHistoricalMap has an Ottoman shape, but it is tagged as very rough.
+- Kopčany and Rajhrad are left out of the 9th century on purpose: the first was a settlement with a church, the second has no proven fortification.
+- The 1942 border of Slovakia was compared with a list of 684 municipalities that went to Hungary. 667 agree, the rest lie at the border.
+- The 1942 notes name the dictatorship, the occupation and the murdered. Keep that, and check any figure against two sources before changing it.
 - OpenHistoricalMap has no Ung (Užská) county after 1876. Its 1860 to 1876 outline fills the tiles no other county covers, and the note on the map says so.
 - In 1918 Slovakia keeps the 1910 counties. Only Moson county, south of the Danube, counts as outside Czechoslovakia.
 - Yields are a game shorthand. The About box explains the formulas, so change both together.
