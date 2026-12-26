@@ -1,6 +1,7 @@
 import { REGION_COLORS } from './props.js';
 import { hash } from './data.js';
-import { NO_WINNER, color, currentYear, election, winner } from './elections.js';
+import { percent, signed } from './areas.js';
+import { NO_WINNER, color, currentParty, currentYear, election, winner } from './elections.js';
 import { moment, past, timeChips, timeColor } from './history.js';
 import { num, parkName, pick, regionName, t } from './i18n.js';
 
@@ -22,8 +23,6 @@ const CHANGE = ['#8c3b1f', '#d98d5b', '#f1ead9', '#6fb0a6', '#17635f'];
 const JOBS = ['#f3efdc', '#f0cf86', '#e08d4b', '#b8433a', '#5f1634'];
 const BEARS = ['#f0e3c4', '#dbb277', '#b57840', '#7c4524', '#3b1c10'];
 const NONE = [190, 182, 166];
-export const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + num(Math.abs(n), 1) + ' %';
-export const percent = (n) => num(n, 1) + ' %';
 const muni = (map, x) => map.munis[x.muni];
 const day = (iso) => new Date(iso + 'T12:00').toLocaleDateString(pick(['sk-SK', 'en-GB']), { day: 'numeric', month: 'long', year: 'numeric' });
 const month = (ym) => new Date(ym + '-15').toLocaleDateString(pick(['sk-SK', 'en-GB']), { month: 'long', year: 'numeric' });
@@ -32,38 +31,92 @@ const chips = (list) => ({ chips: list });
 /** Bear reports exist for Slovakia only. */
 export const lensesFor = (map) => LENSES.filter((l) => l.id !== 'bears' || map.meta.bears);
 
-/** Each lens gives a tile colour [r, g, b] or null, and a legend. `value` is the line shown in the tooltip. */
+/** The part of the scale to show, 0 to 1, and the area that stays bright while the rest fades. */
+export const focus = { lo: 0, hi: 1, area: null };
+const FADED = [214, 203, 180], SHADE = [43, 31, 23];
+
+/** Highest value of the party scale: what nearly every municipality stays under, rounded up to tens. */
+const tops = new Map();
+function partyTop(m) {
+  const id = currentParty() + currentYear();
+  if (!tops.has(id)) {
+    const e = election(), i = e.parties.indexOf(currentParty()), v = m.munis.map((o) => e.of(o)?.shares[i] ?? 0).sort((a, b) => a - b);
+    tops.set(id, Math.max(10, Math.ceil(v[Math.floor(v.length * 0.98)] / 10) * 10));
+  }
+  return tops.get(id);
+}
+const partyResult = (x, m) => { const e = election(); return e.of(muni(m, x))?.shares[e.parties.indexOf(currentParty())] ?? null; };
+const metres = (v) => num(v) + ' m', whole = (v) => num(v) + ' %';
+
+/**
+ * A lens with a \`scale\` shows a number: \`of\` reads it, \`pos\` puts it on the colour bar (0 to 1) and \`back\` turns a place on the bar into the number.
+ * Other lenses give a tile colour [r, g, b]. \`value\` is the line shown in the tooltip.
+ */
 export const LENSES = [
-  { id: 'terrain', name: ['Terén', 'Terrain'] },
-  { id: 'elevation', name: ['Výška', 'Elevation'], alpha: 0.88, color: (x) => ramp(HEIGHT)(Math.sqrt(Math.max(0, x.mean - 95) / 1900)), legend: () => ({ bar: css(HEIGHT), from: '95 m', to: num(2000) + ' m', note: pick(['Priemerná nadmorská výška poľa', 'Average elevation of the tile']) }) },
-  { id: 'forest', name: ['Lesy', 'Forest'], alpha: 0.9, color: (x) => ramp(WOOD)(x.forest / 100), legend: () => ({ bar: css(WOOD), from: '0 %', to: '100 %', note: pick(['Podiel lesa na poli', 'Share of the tile covered by trees']) }) },
-  { id: 'crop', name: ['Polia', 'Cropland'], alpha: 0.9, color: (x) => ramp(FIELD)(x.crop / 100), legend: () => ({ bar: css(FIELD), from: '0 %', to: '100 %', note: pick(['Podiel ornej pôdy na poli', 'Share of the tile used as cropland']) }) },
-  { id: 'parks', name: ['Národné parky', 'National parks'], alpha: 0.82, color: (x) => (x.park < 0 ? [226, 216, 194] : parse(PARKS[x.park])), legend: (m) => chips([...m.parks.map((p, i) => [PARKS[i], parkName(p)]), ['#e2d8c2', t('noPark')]]) },
-  { id: 'bears', name: ['Medvede', 'Bears'], alpha: 0.9, color: (x, m) => ramp(BEARS)(Math.log10(1 + (m.districts[x.district].bears ?? 0)) / 2.85), value: (x, m) => t('bears') + ': ' + num(m.districts[x.district].bears ?? 0),
-    legend: (m) => ({ bar: css(BEARS), from: '0', to: num(700), note: pick(['Hlásenia od ľudí za okres v roku 2026 do ' + day(m.meta.bears) + ', logaritmická stupnica. Nie je to počet medveďov.', 'Public reports per district in 2026 up to ' + day(m.meta.bears) + ', logarithmic scale. Not a count of bears.']) }) },
-  { id: 'regions', name: ['Kraje', 'Regions'], alpha: 0.84, color: (x) => parse(REGION_COLORS[x.region]), legend: (m) => chips(m.regions.map((r, i) => [REGION_COLORS[i], regionName(r)])) },
-  { id: 'districts', name: ['Okresy', 'Districts'], alpha: 0.78,
-    color: (x) => { const v = 0.62 + hash(x.district, 5) * 0.62; return parse(REGION_COLORS[x.region]).map((c) => Math.min(255, c * v)); },
+  { id: 'terrain', group: 0, name: ['Terén', 'Terrain'] },
+  { id: 'elevation', group: 0, name: ['Výška', 'Elevation'], alpha: 0.88, scale: () => ({ stops: HEIGHT, of: (x) => x.mean, pos: (v) => Math.sqrt(Math.max(0, v - 95) / 1900), back: (p) => 95 + 1900 * p * p, text: metres }), legend: () => ({ from: '95 m', to: num(2000) + ' m', note: pick(['Priemerná nadmorská výška poľa', 'Average elevation of the tile']) }) },
+  { id: 'forest', group: 0, name: ['Lesy', 'Forest'], alpha: 0.9, scale: () => ({ stops: WOOD, of: (x) => x.forest, pos: (v) => v / 100, back: (p) => p * 100, text: whole }), legend: () => ({ from: '0 %', to: '100 %', note: pick(['Podiel lesa na poli', 'Share of the tile covered by trees']) }) },
+  { id: 'crop', group: 0, name: ['Polia', 'Cropland'], alpha: 0.9, scale: () => ({ stops: FIELD, of: (x) => x.crop, pos: (v) => v / 100, back: (p) => p * 100, text: whole }), legend: () => ({ from: '0 %', to: '100 %', note: pick(['Podiel ornej pôdy na poli', 'Share of the tile used as cropland']) }) },
+  { id: 'parks', group: 0, name: ['Národné parky', 'National parks'], alpha: 0.82, color: (x) => (x.park < 0 ? [226, 216, 194] : parse(PARKS[x.park])), legend: (m) => chips([...m.parks.map((p, i) => [PARKS[i], parkName(p)]), ['#e2d8c2', t('noPark')]]) },
+  { id: 'bears', group: 0, name: ['Medvede', 'Bears'], alpha: 0.9, scale: () => ({ stops: BEARS, of: (x, m) => m.districts[x.district].bears ?? 0, pos: (v) => Math.log10(1 + v) / 2.85, back: (p) => 10 ** (2.85 * p) - 1, text: (v) => num(v) }), value: (x, m) => t('bears') + ': ' + num(m.districts[x.district].bears ?? 0),
+    legend: (m) => ({ from: '0', to: num(700), note: pick(['Hlásenia od ľudí za okres v roku 2026 do ' + day(m.meta.bears) + ', logaritmická stupnica. Nie je to počet medveďov.', 'Public reports per district in 2026 up to ' + day(m.meta.bears) + ', logarithmic scale. Not a count of bears.']) }) },
+  { id: 'regions', group: 1, name: ['Kraje', 'Regions'], alpha: 0.84, color: (x) => parse(REGION_COLORS[x.region]), legend: (m) => chips(m.areas.regions.map((r, i) => [REGION_COLORS[i], r.name(), 'area', r.id])) },
+  { id: 'districts', group: 1, name: ['Okresy', 'Districts'], alpha: 0.78,
+    color: (x) => { const v = 0.62 + hash(x.district, 5) * 0.62; return parse(REGION_COLORS[x.region]).map((c) => Math.min(255, c * v)); }, value: (x, m) => m.districts[x.district].sk,
     legend: (m) => ({ note: pick(['Bratislava a Košice sú zobrazené ako jeden celok.', 'Bratislava and Košice are each shown as one unit.']), count: m.districts.length }) },
-  { id: 'population', name: ['Obyvatelia', 'Population'], alpha: 0.9, color: (x) => ramp(PEOPLE)(Math.max(0, (Math.log10(1 + x.pop) - 1) / 3.7) ** 1.5), legend: () => ({ bar: css(PEOPLE), from: '0', to: num(50000) + '+', note: pick(['Ľudia na jednom poli, logaritmická stupnica', 'People per tile, logarithmic scale']) }) },
-  { id: 'change', name: ['Vývoj', 'Change'], alpha: 0.9, color: (x, m) => { const v = muni(m, x).change; return v === null ? NONE : ramp(CHANGE)(0.5 + v / 30); }, value: (x, m) => { const v = muni(m, x).change; return v === null ? t('noData') : signed(v); },
-    legend: () => ({ bar: css(CHANGE), from: '−15 %', to: '+15 %', note: pick(['Zmena počtu obyvateľov obce od sčítania 2021 do konca roka 2025', 'Change in the population of the municipality from the 2021 census to the end of 2025']) }) },
-  { id: 'jobs', name: ['Bez práce', 'Jobless'], alpha: 0.9, color: (x, m) => { const v = muni(m, x).pdu; return v === null ? NONE : ramp(JOBS)(Math.sqrt(v / 25)); }, value: (x, m) => { const v = muni(m, x).pdu; return t('pdu') + ': ' + (v === null ? t('noData') : percent(v)); },
-    legend: (m) => ({ bar: css(JOBS), from: '0 %', to: '25 %+', note: pick(['Podiel dostupných uchádzačov o prácu na obyvateľoch vo veku 15 až 64 rokov, ', 'Job seekers ready to work as a share of residents aged 15 to 64, ']) + month(m.meta.unemployment) }) },
-  { id: 'vote', name: ['Voľby', 'Election'], alpha: 0.88, color: (x, m) => parse(winner(muni(m, x)).color), value: (x, m) => { const w = winner(muni(m, x)); return w.name + (w.share === undefined ? '' : ' ' + percent(w.share)); },
+  { id: 'population', group: 2, name: ['Obyvatelia', 'Population'], alpha: 0.9, scale: () => ({ stops: PEOPLE, of: (x) => x.pop, pos: (v) => Math.max(0, (Math.log10(1 + v) - 1) / 3.7) ** 1.5, back: (p) => (p ? 10 ** (1 + 3.7 * p ** (2 / 3)) - 1 : 0), text: (v) => num(+v.toPrecision(2)) }), value: (x) => num(x.pop) + ' ' + t('people'), legend: () => ({ from: '0', to: num(50000) + '+', note: pick(['Ľudia na jednom poli, logaritmická stupnica', 'People per tile, logarithmic scale']) }) },
+  { id: 'change', group: 2, name: ['Vývoj', 'Change'], alpha: 0.9, scale: () => ({ stops: CHANGE, of: (x, m) => muni(m, x).change, pos: (v) => 0.5 + v / 30, back: (p) => (p - 0.5) * 30, text: signed }), value: (x, m) => { const v = muni(m, x).change; return v === null ? t('noData') : signed(v); },
+    legend: () => ({ from: '−15 %', to: '+15 %', note: pick(['Zmena počtu obyvateľov obce od sčítania 2021 do konca roka 2025', 'Change in the population of the municipality from the 2021 census to the end of 2025']) }) },
+  { id: 'jobs', group: 2, name: ['Bez práce', 'Jobless'], alpha: 0.9, scale: () => ({ stops: JOBS, of: (x, m) => muni(m, x).pdu, pos: (v) => Math.sqrt(v / 25), back: (p) => 25 * p * p, text: percent }), value: (x, m) => { const v = muni(m, x).pdu; return t('pdu') + ': ' + (v === null ? t('noData') : percent(v)); },
+    legend: (m) => ({ from: '0 %', to: '25 %+', note: pick(['Podiel dostupných uchádzačov o prácu na obyvateľoch vo veku 15 až 64 rokov, ', 'Job seekers ready to work as a share of residents aged 15 to 64, ']) + month(m.meta.unemployment) }) },
+  { id: 'vote', group: 2, name: ['Voľby', 'Election'], alpha: 0.88, color: (x, m) => parse(winner(muni(m, x)).color),
+    scale: (m) => { if (!currentParty()) return null; const top = partyTop(m); return { stops: ['#f6f0e0', color(currentParty()), '#1d1512'], of: partyResult, pos: (v) => v / top, back: (p) => p * top, text: percent }; },
+    value: (x, m) => { if (currentParty()) { const v = partyResult(x, m); return currentParty() + ' ' + (v === null ? t('noData') : percent(v)); } const w = winner(muni(m, x)); return w.name + (w.share === undefined ? '' : ' ' + percent(w.share)); },
     legend: (m) => {
-      const e = election(), wins = e.parties.map(() => 0);
+      const e = election();
+      if (currentParty()) {
+        const v = m.areas.country.vote(e.year);
+        return { year: e.year, title: currentParty(), from: '0 %', to: partyTop(m) + ' %+', party: true, note: pick(['Podiel hlasov v obci. Celá krajina: ', 'Share of the vote in each municipality. Whole country: ']) + percent(v.shares[v.parties.indexOf(currentParty())]) };
+      }
+      const wins = e.parties.map(() => 0);
       for (const o of m.munis) { const w = e.of(o)?.winner; if (w >= 0) wins[w]++; }
-      const won = e.parties.map((p, i) => [color(p), p + ' (' + num(wins[i]) + ')', wins[i]]).filter((c) => c[2]).sort((a, b) => b[2] - a[2]);
-      return { year: currentYear(), ...chips([...won, [NO_WINNER, pick(['rovnosť alebo bez údajov', 'tie or no data'])]]), note: pick(['Najsilnejšia strana v obci a počet obcí. Farba nehovorí, koľko ľudí tam žije.', 'Strongest party in each municipality, with the number of municipalities. Colour says nothing about how many people live there.']) };
+      const won = e.parties.map((p, i) => [color(p), p + ' (' + num(wins[i]) + ')', 'party', p, wins[i]]).sort((a, b) => b[4] - a[4]);
+      return { year: e.year, ...chips([...won, [NO_WINNER, pick(['rovnosť alebo bez údajov', 'tie or no data'])]]), note: pick(['Farba ukazuje najsilnejšiu stranu v obci, číslo počet takých obcí. Kliknite na stranu a uvidíte jej výsledky všade.', 'Colour shows the strongest party in each municipality, the number how many it won. Click a party to see its result everywhere.']) };
     } },
-  { id: 'history', name: ['História', 'History'], alpha: 0.86, color: timeColor, value: (x, m) => past(x, m), legend: (m) => ({ time: true, title: pick(moment().title), ...chips(timeChips(m)), note: pick(moment().note) }) },
+  { id: 'history', group: 3, name: ['História', 'History'], alpha: 0.86, color: timeColor, value: (x, m) => past(x, m), legend: (m) => ({ time: true, title: pick(moment().title), ...chips(timeChips(m)), note: pick(moment().note) }) },
 ];
+export const LENS_GROUPS = [['Krajina', 'Land'], ['Správa', 'Administration'], ['Ľudia', 'People'], ['Čas', 'Time']];
+/** Lenses with their own button. The rest are in the menu. */
+export const PINNED = ['terrain', 'regions', 'population', 'vote', 'history'];
+export const bar = (scale) => css(scale.stops);
+export const filtered = () => focus.lo > 0 || focus.hi < 1;
+
+/** Colour of a tile for one drawing of the map, or null for plain terrain. The ends of the bar take in everything beyond them. */
+export function painter(lens, map) {
+  const scale = lens.scale?.(map);
+  if (!scale) return lens.color ? (x) => lens.color(x, map) : null;
+  const mix = ramp(scale.stops);
+  return (x) => {
+    const v = scale.of(x, map);
+    if (v === null) return filtered() ? FADED : NONE;
+    const p = Math.min(1, Math.max(0, scale.pos(v)));
+    return p < focus.lo - 1e-9 || p > focus.hi + 1e-9 ? FADED : mix(p);
+  };
+}
+/** Tiles inside the chosen part of the scale. */
+export function countShown(lens, map) {
+  const s = lens.scale(map);
+  return map.tiles.filter((x) => { if (!x.home) return false; const v = s.of(x, map), p = v === null ? -1 : Math.min(1, Math.max(0, s.pos(v))); return p >= focus.lo - 1e-9 && p <= focus.hi + 1e-9; }).length;
+}
 
 export function applyLens(map, terrain, lens) {
-  const data = terrain.lens.image.data;
+  const data = terrain.lens.image.data, paint = painter(lens, map), inside = focus.area && focus.area.kind !== 'country' ? new Set(focus.area.tiles) : null;
   data.fill(0);
-  if (lens.color) for (const x of map.tiles) if (x.home) data.set([...lens.color(x, map).map(Math.round), 255 * lens.alpha], x.i * 4);
+  if (paint || inside) for (const x of map.tiles) if (x.home) {
+    const out = inside && !inside.has(x), c = paint?.(x);
+    if (c) data.set([...c.map((v, i) => Math.round(out ? v * 0.45 + SHADE[i] * 0.55 : v)), 255 * lens.alpha], x.i * 4);
+    else if (out) data.set([...SHADE, 130], x.i * 4);
+  }
   terrain.lens.needsUpdate = true;
-  terrain.uniforms.lensOn.value = lens.color ? 1 : 0;
+  terrain.uniforms.lensOn.value = paint || inside ? 1 : 0;
 }

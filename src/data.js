@@ -1,5 +1,8 @@
 // Decodes map.json into tile objects and answers "what is at x, z".
 // World units: one hex is 1 wide (4 km). x grows east, z grows south.
+import { setupAreas } from './areas.js';
+import { nameTowns } from './towns.js';
+
 export const SIZE = 1 / Math.sqrt(3);
 export const DIRS = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]]; // E SE SW W NW NE
 export const key = (q, r) => q * 1000 + r;
@@ -18,10 +21,12 @@ export function hexAt(x, z) {
 
 const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-export async function loadMap(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('map.json: HTTP ' + res.status);
-  const raw = await res.json();
+export async function loadMap(url, totalsUrl) {
+  const [raw, totals] = await Promise.all([url, totalsUrl].map(async (u) => {
+    const res = await fetch(u);
+    if (!res.ok) throw new Error(u + ': HTTP ' + res.status);
+    return res.json();
+  }));
   const byKey = new Map(), tiles = [];
   const add = (t) => {
     [t.x, t.z] = center(t.q, t.r);
@@ -43,7 +48,10 @@ export async function loadMap(url) {
   [...munis].sort((a, b) => b.pop - a.pop).forEach((m, i) => (m.rank = i + 1));
   for (const l of raw.landmarks) (l.tile = byKey.get(key(...l.at))).landmarks.push(l);
   for (const l of raw.resources) (l.tile = byKey.get(key(...l.at))).resources.push(l);
-  return { ...raw, tiles, munis, byKey, plain, at: (x, z) => byKey.get(key(...hexAt(x, z))) };
+  const map = { ...raw, tiles, munis, byKey, plain, at: (x, z) => byKey.get(key(...hexAt(x, z))) };
+  setupAreas(map, totals);
+  nameTowns(map);
+  return map;
 }
 
 // --- Deterministic noise, so the map looks the same on every visit ---

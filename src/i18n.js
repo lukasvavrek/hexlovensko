@@ -19,7 +19,7 @@ const T = {
   help: ['O mape', 'About'], close: ['Zavrieť', 'Close'], grid: ['Mriežka', 'Grid'], home: ['Celé Slovensko', 'Whole of Slovakia'],
   zoomIn: ['Priblížiť', 'Zoom in'], zoomOut: ['Oddialiť', 'Zoom out'], lenses: ['Šošovky', 'Lenses'], minimap: ['Minimapa', 'Minimap'], language: ['Switch to English', 'Prepnúť do slovenčiny'],
   capital: ['Hlavné mesto', 'Capital'], town: ['Mesto', 'Town'], village: ['Obec', 'Village'], wild: ['Územie obce', 'Land of'],
-  district: ['okres', 'district'], rank: ['. miesto na Slovensku', ' in Slovakia'],
+  district: ['Okres', 'District'], rank: ['. miesto na Slovensku', ' in Slovakia'],
   inTile: ['Ľudí na poli (odhad)', 'People on this tile (estimate)'], seats: ['Obce na poli', 'Municipalities here'],
   elevation: ['Nadmorská výška', 'Elevation'], average: ['priemer', 'average'], top: ['najvyššie', 'highest'], peak: ['Vrch', 'Peak'], rivers: ['Rieky', 'Rivers'], park: ['Chránené územie', 'Protected area'],
   cover: ['Pokryv krajiny', 'Land cover'], forest: ['les', 'forest'], crop: ['polia', 'cropland'], grass: ['lúky', 'grassland'], built: ['zástavba', 'built-up'], water: ['voda', 'water'],
@@ -29,7 +29,14 @@ const T = {
   inNumbers: ['Obec v číslach', 'The municipality in numbers'], change: ['Zmena počtu obyvateľov od 2021', 'Population change since 2021'], pdu: ['Nezamestnanosť', 'Unemployment'], turnout: ['Účasť', 'Turnout'],
   bears: ['Hlásenia medveďa v okrese', 'Bear reports in the district'], election: ['Parlamentné voľby', 'Parliamentary election'], electionYear: ['Rok volieb', 'Election year'], historyFailed: ['Staršie voľby sa nepodarilo načítať. Skúste to znova.', 'Earlier elections could not be loaded. Try again.'], noData: ['bez údajov', 'no data'], tie: ['rovnosť hlasov', 'tie'], otherParty: ['iná strana', 'another party'],
   time: ['Obdobie', 'Period'], timeFailed: ['Historické hranice sa nepodarilo načítať. Skúste to znova.', 'Historical borders could not be loaded. Try again.'], past: ['Kam patrilo toto pole', 'Where this tile belonged'],
-  other: ['Česko', 'Czechia'],
+  other: ['Česko', 'Czechia'], country: ['Slovensko', 'Slovakia'], region: ['Kraj', 'Region'], regions: ['Kraje', 'Regions'], districts: ['Okresy', 'Districts'], munis: ['Obce', 'Municipalities'], villageOne: ['obec', 'municipality'], villagesFew: ['obce', 'municipalities'],
+  overview: ['Prehľad krajiny', 'Country overview'], ranks: ['Rebríčky', 'Rankings'], more: ['Viac', 'More'], onMap: ['Na mape', 'On the map'], 'layer-road': ['Cesty', 'Roads'], 'layer-rail': ['Železnice', 'Railways'], 'layer-landmark': ['Pamiatky', 'Landmarks'], 'layer-resource': ['Suroviny', 'Resources'],
+  inFigures: ['V číslach', 'In figures'], compared: ['V porovnaní', 'Compared'], yieldsHere: ['Výnosy spolu', 'Total yields'], perTile: ['na pole', 'per tile'], placeNote: ['Poradie výnosov je podľa priemeru na pole. Kliknutím otvoríte rebríček.', 'Yields are ranked by the average per tile. Click to open the ranking.'],
+  biggest: ['Najväčšie obce', 'Largest municipalities'], sights: ['Pamiatky a zaujímavosti', 'Sights'], fromHigh: ['Od najvyššieho', 'Highest first'], fromLow: ['Od najnižšieho', 'Lowest first'],
+  yieldNote: ['Priemer na jedno pole. Výnosy sú herná skratka, nie štatistika.', 'Average per tile. Yields are a game shorthand, not statistics.'], smallNote: ['Len obce s počtom obyvateľov od ', 'Only municipalities with a population of at least '],
+  greyNote: ['Sivé číslo je výsledok za celú krajinu.', 'The grey figure is the result for the whole country.'], allParties: ['Všetky strany', 'All parties'],
+  dragBar: ['Potiahnite okraje stupnice a zobrazte len časť.', 'Drag the ends of the scale to show only a part.'], showFrom: ['Zobraziť od', 'Show from'], showTo: ['Zobraziť do', 'Show up to'], from: ['od', 'from'], to: ['do', 'to'], shownTiles: ['polia', 'tiles'], reset: ['Zrušiť', 'Reset'],
+  growing: ['počet obyvateľov rastie', 'growing population'], shrinking: ['počet obyvateľov klesá', 'shrinking population'], copyView: ['Kopírovať odkaz na tento pohľad', 'Copy a link to this view'],
   report: ['Nahlásiť chybu', 'Report a mistake'], share: ['Vytvoriť kartu', 'Make a card'], shareTitle: ['Karta na zdieľanie', 'Card to share'],
   download: ['Stiahnuť obrázok', 'Download image'], send: ['Zdieľať', 'Share'], copy: ['Kopírovať odkaz', 'Copy link'], copied: ['Odkaz skopírovaný', 'Link copied'], copyFailed: ['Kopírovanie zlyhalo', 'Copying failed'],
   cardCredit: ['Dáta: © prispievatelia OpenStreetMap, Wikidata, ESA WorldCover. Výnosy sú herný vzorec.', 'Data: © OpenStreetMap contributors, Wikidata, ESA WorldCover. Yields are a game formula.'],
@@ -43,7 +50,7 @@ export const pick = ([sk, en]) => {
   return CS[sk] ?? sk;
 };
 export const t = (k) => { const v = T[k]; if (!v) throw new Error('missing text ' + k); return pick(v); };
-export const num = (n, digits = 0) => n.toLocaleString(pick(['sk-SK', 'en-GB']), { maximumFractionDigits: digits });
+export const num = (n, digits = 0, least = 0) => n.toLocaleString(pick(['sk-SK', 'en-GB']), { maximumFractionDigits: digits, minimumFractionDigits: least });
 
 export const YIELDS = [
   { id: 'food', name: ['Potrava', 'Food'], color: '#8fbf4d' },

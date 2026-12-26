@@ -105,18 +105,18 @@ const NAMES = cz ? [
 const short = (name) => { const n = NAMES.find(([re]) => re.test(name)); if (!n) throw new Error('no short name for ' + name); return n[1]; };
 const pct = (a, b) => (b ? +((100 * a) / b).toFixed(1) : null);
 
-/** Writes one row per municipality, in the order of the main map file: [turnout, winner, ...shares], or 0 without data. */
+/** Writes one row per municipality, in the order of the main map file: [turnout, winner, ...shares], or 0 without data. Returns the counts behind them. */
 export function writeElections(munis) {
-  const out = [];
+  const out = [], counts = [];
   for (const year of Object.keys(cz ? CZECH : SLOVAK)) {
-    const votes = new Map(), people = new Map(), total = new Map(), lost = new Map();
+    const votes = new Map(), people = new Map(), total = new Map(), lost = new Map(), sum = [0, 0];
     (cz ? readCzech : readSlovak)(year, munis, (m, party, n, place) => {
       if (!party) throw new Error(year + ': vote without a party');
       total.set(party, (total.get(party) ?? 0) + n);
       if (!m) { lost.set(place, (lost.get(place) ?? 0) + n); return; }
       if (!votes.has(m)) votes.set(m, new Map());
       votes.get(m).set(party, (votes.get(m).get(party) ?? 0) + n);
-    }, (m, listed, came) => { if (m) { const p = people.get(m) ?? [0, 0]; people.set(m, [p[0] + listed, p[1] + came]); } });
+    }, (m, listed, came) => { sum[0] += listed; sum[1] += came; if (m) { const p = people.get(m) ?? [0, 0]; people.set(m, [p[0] + listed, p[1] + came]); } });
     const all = [...total.values()].reduce((a, b) => a + b), won = new Map();
     for (const v of votes.values()) {
       const [a, b] = [...v].sort((x, y) => y[1] - x[1]);
@@ -129,10 +129,12 @@ export function writeElections(munis) {
       const at = v[0][1] === v[1]?.[1] ? -2 : parties.findIndex((p) => p[0] === v[0][0]), p = people.get(m);
       return [p ? pct(p[1], p[0]) : null, at, ...parties.map(([n]) => pct(votes.get(m).get(n) ?? 0, sum))];
     });
+    counts.push({ year: +year, votes, people, total, all: sum, parties: parties.map((p) => p[0]), names: parties.map((p) => short(p[0])) });
     out.push({ year: +year, parties: parties.map((p) => short(p[0])), rows });
     const none = munis.filter((m, i) => !rows[i]).map((m) => m.sk);
     console.log('election', year, all, '| no data', none.length, none.slice(0, 40).join(', '), '| lost', [...lost].map((l) => l.join(' ')).join(', '));
     console.log('  ', parties.map(([n, v]) => n + ' ' + ((100 * v) / all).toFixed(2) + ' (' + (won.get(n) ?? 0) + ')').join(' | '));
   }
   fs.writeFileSync(path.join(ROOT, COUNTRY.elections), JSON.stringify(out));
+  return counts;
 }

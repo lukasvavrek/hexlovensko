@@ -17,11 +17,12 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 - `pipeline/statistics.mjs`: election, unemployment and population change per municipality, joined by the six-digit municipality code. To move to a newer month, change `UNEMPLOYMENT_MONTH`. Bear reports come from a picture, so they are typed into `curated.mjs` with a checksum.
 - `pipeline/statistics-cz.mjs`: the Czech counterpart. Unemployment stays at December 2024, the last month published per municipality. There is no Czech bear view.
 - `pipeline/elections.mjs`: parliamentary elections before the latest one, since 2006, written to `public/elections.json` and `public/elections-cz.json`. The site loads them only when a visitor opens a tile or picks an earlier year.
+- `pipeline/totals.mjs`: exact sums per district and for the country (residents, job seekers, votes, turnout), written to `public/totals.json` and `public/totals-cz.json`. It also gives each municipality its official district, because a tile at a border can lie in another one. The site loads it with the map.
 - `pipeline/history.mjs`: strongholds of the 9th century, fortresses (Slovakia) or lands (Czechia) in 1582, counties or lands in 1910, 1918 and 1942, written to `public/history.json` and `public/history-cz.json`. Borders come from OpenHistoricalMap (CC0). The site loads them when a visitor opens a tile or the history view.
 - `public/map.json`, `public/map-cz.json`: the generated maps. Never edit them by hand.
-- `index.html`, `cz/index.html`: one page per country. `data-country` and `data-map` on `<html>` tell the code which one it is.
+- `index.html`, `cz/index.html`: one page per country. `data-country`, `data-map` and the other `data-` attributes on `<html>` tell the code which one it is.
 - `src/cs.js`: Czech texts, keyed by the Slovak original in the code, and the English texts that differ for Czechia.
-- `src/data.js`: decodes the map and holds the hex maths. `terrain.js`: ground mesh and lens shader. `props.js`: rivers, roads, borders, houses, trees, models. `labels.js`: HTML labels. `lenses.js`, `ui.js`, `i18n.js`: interface. `elections.js`: election years and party colours. `history.js`: the periods of the history view, their texts and colours. `card.js`: the image to share. `report.js`: the prefilled GitHub issue.
+- `src/data.js`: decodes the map and holds the hex maths. `terrain.js`: ground mesh and lens shader. `props.js`: rivers, roads, borders, houses, trees, models. `labels.js`: HTML labels. `lenses.js`, `ui.js`, `i18n.js`: interface. `elections.js`: election years and party colours. `history.js`: the periods of the history view, their texts and colours. `card.js`: the image to share. `report.js`: the prefilled GitHub issue. `areas.js`: country, regions, districts, and what the rankings can sort by. `explore.js`: the area and ranking panels. `towns.js`: what a town is known for. `link.js`: the view in the address bar.
 
 ## Rules
 
@@ -39,6 +40,11 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 - The 1942 notes name the dictatorship, the occupation and the murdered. Keep that, and check any figure against two sources before changing it.
 - OpenHistoricalMap has no Ung (Užská) county after 1876. Its 1860 to 1876 outline fills the tiles no other county covers, and the note on the map says so.
 - In 1918 Slovakia keeps the 1910 counties. Only Moson county, south of the Danube, counts as outside Czechoslovakia.
+- Never average percentages of municipalities. Take district, region and country figures from `totals.json`. The build prints the national turnout and first party per election: compare them with the official results after a change.
+- Two national figures are typed into `pipeline/countries.mjs`, because the tables per municipality are incomplete: listed voters in 2023 (Slovakia, voters abroad) and unemployment (Czechia, about 8,500 job seekers without a municipality). Change the second one together with `UNEMPLOYMENT_MONTH`. Czech districts can be about 0.1 points low for the same reason.
+- Rankings by share leave out municipalities under 1,000 residents (`MIN_PEOPLE` in `src/areas.js`).
+- Links in the old form `#q,r` are on shared cards and in GitHub issues. Keep them working.
+- A lens that shows a number needs a `scale` with `pos` and its inverse `back`, or the range filter shows wrong limits.
 - Yields are a game shorthand. The About box explains the formulas, so change both together.
 - No game brand names, art or icons.
 - Keep the attribution on the map and in the About box. `map.json` derives from OpenStreetMap, so it is under the ODbL.

@@ -5,6 +5,7 @@ import { ROOT, rawPath, readRaw } from './lib.mjs';
 import { COUNTRY, COUNTRY_ID } from './countries.mjs';
 import { writeElections } from './elections.mjs';
 import { writeHistory } from './history.mjs';
+import { writeTotals } from './totals.mjs';
 import { populationOn } from './statistics.mjs';
 
 const cz = COUNTRY_ID === 'cz';
@@ -503,7 +504,11 @@ const out = {
 out.munis = usedMunis.map((m) => [m.sk, m.q, m.pop, m.town ? 1 : 0, m.tile.q, m.tile.r, m.change, m.pdu, m.turnout, m.winner, m.shares]);
 const file = path.join(ROOT, COUNTRY.out);
 fs.writeFileSync(file, JSON.stringify(out));
-writeElections(usedMunis);
+const earlier = writeElections(usedMunis);
+writeTotals(usedMunis, districts, lauIndex, [...earlier, {
+  year: cz ? 2025 : 2023, votes: new Map(usedMunis.map((m) => [m, m.votes])), people: new Map(usedMunis.map((m) => [m, m.listed ? [m.listed, m.came] : undefined])),
+  parties: parties.map((p) => p.name), total: parties.total, all: parties.people,
+}]);
 writeHistory({
   home: list.filter((t) => t.home), raster, fill, ringsOf,
   near: (t) => DIRS.map(([q, r]) => tiles.get(key(t.q + q, t.r + r))).filter((n) => n?.home),

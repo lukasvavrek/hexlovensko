@@ -17,7 +17,16 @@ export const CS = {
   'bez údajov': 'bez údajů', 'rovnosť hlasov': 'rovnost hlasů', 'iná strana': 'jiná strana',
   'Nahlásiť chybu': 'Nahlásit chybu', 'Vytvoriť kartu': 'Vytvořit kartu', 'Karta na zdieľanie': 'Karta ke sdílení', 'Stiahnuť obrázok': 'Stáhnout obrázek', 'Zdieľať': 'Sdílet', 'Kopírovať odkaz': 'Kopírovat odkaz', 'Odkaz skopírovaný': 'Odkaz zkopírován', 'Kopírovanie zlyhalo': 'Kopírování selhalo',
   'Dáta: © prispievatelia OpenStreetMap, Wikidata, ESA WorldCover. Výnosy sú herný vzorec.': 'Data: © přispěvatelé OpenStreetMap, Wikidata, ESA WorldCover. Výnosy jsou herní vzorec.',
-  'Česko': 'Slovensko',
+  'Česko': 'Slovensko', 'Slovensko': 'Česko', 'Kraj': 'Kraj', 'Okres': 'Okres', 'Obce': 'Obce', 'obce': 'obce', 'obec': 'obec',
+  'Prehľad krajiny': 'Přehled země', 'Rebríčky': 'Žebříčky', 'Viac': 'Více', 'Na mape': 'Na mapě', 'Cesty': 'Silnice', 'Železnice': 'Železnice', 'Pamiatky': 'Památky', 'Suroviny': 'Suroviny',
+  'V číslach': 'V číslech', 'V porovnaní': 'Ve srovnání', 'Výnosy spolu': 'Výnosy celkem', 'na pole': 'na pole', 'Poradie výnosov je podľa priemeru na pole. Kliknutím otvoríte rebríček.': 'Pořadí výnosů je podle průměru na pole. Kliknutím otevřete žebříček.',
+  'Najväčšie obce': 'Největší obce', 'Pamiatky a zaujímavosti': 'Památky a zajímavosti', 'Od najvyššieho': 'Od nejvyššího', 'Od najnižšieho': 'Od nejnižšího',
+  'Priemer na jedno pole. Výnosy sú herná skratka, nie štatistika.': 'Průměr na jedno pole. Výnosy jsou herní zkratka, ne statistika.', 'Len obce s počtom obyvateľov od ': 'Jen obce s počtem obyvatel od ',
+  'Sivé číslo je výsledok za celú krajinu.': 'Šedé číslo je výsledek za celou zemi.', 'Všetky strany': 'Všechny strany', 'Potiahnite okraje stupnice a zobrazte len časť.': 'Potáhněte okraje stupnice a zobrazte jen část.', 'Zobraziť od': 'Zobrazit od', 'Zobraziť do': 'Zobrazit do',
+  'od': 'od', 'do': 'do', 'Zrušiť': 'Zrušit', 'počet obyvateľov rastie': 'počet obyvatel roste', 'počet obyvateľov klesá': 'počet obyvatel klesá', 'Kopírovať odkaz na tento pohľad': 'Kopírovat odkaz na tento pohled',
+  'Výsledok strany': 'Výsledek strany', 'Ľudia': 'Lidé', 'Krajina': 'Krajina', 'Správa': 'Správa', 'Čas': 'Čas', 'Výnosy na pole': 'Výnosy na pole',
+  'Mesto svetového dedičstva': 'Město světového dědictví', 'Termálne mesto': 'Termální město', 'Banícke mesto': 'Hornické město', 'Pivovarnícke mesto': 'Pivovarské město', 'Sklárske mesto': 'Sklářské město', 'Vinárske mesto': 'Vinařské město', 'Hradné mesto': 'Hradní město', 'Priemyselné mesto': 'Průmyslové město',
+  'Podiel hlasov v obci. Celá krajina: ': 'Podíl hlasů v obci. Celá země: ',
   // Yields, resources, landmarks, terrain
   'Potrava': 'Potrava', 'Výroba': 'Výroba', 'Zlato': 'Zlato', 'Veda': 'Věda', 'Kultúra': 'Kultura', 'Viera': 'Víra',
   'Striebro': 'Stříbro', 'Uhlie': 'Uhlí', 'Ropa': 'Ropa', 'Urán': 'Uran', 'Termálna voda': 'Termální voda', 'Kone': 'Koně', 'Minerálna voda': 'Minerální voda', 'Cukor': 'Cukr', 'Víno': 'Víno',
@@ -31,7 +40,7 @@ export const CS = {
   'Zmena počtu obyvateľov obce od sčítania 2021 do konca roka 2025': 'Změna počtu obyvatel obce od sčítání 2021 do začátku roku 2025. Od roku 2022 zahrnuje i lidi s dočasnou ochranou.',
   'Podiel dostupných uchádzačov o prácu na obyvateľoch vo veku 15 až 64 rokov, ': 'Podíl dosažitelných uchazečů o práci na obyvatelích ve věku 15 až 64 let. Novější údaje za obce úřady nezveřejňují. Stav: ',
   'rovnosť alebo bez údajov': 'rovnost nebo bez údajů',
-  'Najsilnejšia strana v obci a počet obcí. Farba nehovorí, koľko ľudí tam žije.': 'Nejsilnější strana v obci a počet obcí. Barva neříká, kolik lidí tam žije.',
+  'Farba ukazuje najsilnejšiu stranu v obci, číslo počet takých obcí. Kliknite na stranu a uvidíte jej výsledky všade.': 'Barva ukazuje nejsilnější stranu v obci, číslo počet takových obcí. Klikněte na stranu a uvidíte její výsledky všude.',
   'sk-SK': 'cs-CZ',
   // History
   'História': 'Historie', 'Obdobie': 'Období', 'Historické hranice sa nepodarilo načítať. Skúste to znova.': 'Historické hranice se nepodařilo načíst. Zkuste to znovu.', 'Kam patrilo toto pole': 'Kam patřilo toto pole', '9. stor.': '9. stol.', '1582': '1582', '1942': '1942', 'osmanská pevnosť': 'osmanská pevnost', 'uhorská pevnosť': 'uherská pevnost', 'mesto v zálohu Poľska': 'město v zástavě Polska', '1910': '1910', '1918': '1918', 'Dnes': 'Dnes',
@@ -55,7 +64,7 @@ export const CS = {
 /** English texts that differ from the Slovak map. */
 export const EN = {
   'Hexlovensko: Slovakia as a strategy game map': 'Hexčesko: Czechia as a strategy game map', 'Whole of Slovakia': 'Whole of Czechia', ' in Slovakia': ' in Czechia', 'Prepnúť do slovenčiny': 'Přepnout do češtiny',
-  'Czechia': 'Slovakia',
+  'Czechia': 'Slovakia', 'Slovakia': 'Czechia',
   'Kingdom of Hungary, 1910': 'Austria-Hungary, 1910', 'Slovak Republic today': 'Czech Republic today',
   'The map shows known strongholds. Not all of them stood at the same time, and many were fortified only late in the century. The exact borders of Great Moravia are not known, so it does not draw them.': 'The map shows known strongholds. Not all of them stood at the same time, and many were fortified only late in the century. The exact borders of Great Moravia are not known, so it does not draw them. The strongholds in Bohemia belonged to Czech princes, who were under Great Moravia only for a time.',
   'Ottoman frontier, 1582': 'Lands of the Bohemian Crown, 1582', 'Second World War, 1942': 'Second World War, 1942',
@@ -69,5 +78,5 @@ export const EN = {
   'Job seekers ready to work as a share of residents aged 15 to 64, ': 'Job seekers ready to work as a share of residents aged 15 to 64. No newer figures per municipality are published. As of ',
 };
 export const ABOUT_CS = '<p>Česko nakreslené jako mapa z tahové strategické hry. Terén, lesy, pole, řeky, silnice, sídla i hranice vycházejí z otevřených dat. Jedno pole je 4 km široké a má plochu asi 13,9 km².</p>'
-  + '<h2>Ovládání</h2><p>Tažením posouváte mapu, kolečkem nebo dvěma prsty přibližujete, pravým tlačítkem otáčíte. Klávesy: šipky nebo WASD posun, + a − přiblížení, G mřížka, Esc zavřít.</p>'
-  + '<h2>Jak vznikla čísla</h2><ul><li><b>Obyvatelé:</b> stav k 1. 1. 2025. Počet za obec pochází z Wikidat. Počet na poli je odhad: obyvatele obce rozdělíme podle zastavěné plochy.</li><li><b>Číslo u města</b> je velikost města ve stylu klasických strategií: město velikosti n má přibližně 1 000 × n<sup>2,8</sup> obyvatel.</li><li><b>Výnosy</b> jsou herní zkratka, ne oficiální statistika. Potrava vychází z polí, luk a vody, výroba z lesů, kopců a průmyslových ploch, zlato z obyvatel, dálnic a železnic, věda z vysokých škol a výzkumu, kultura z památek, muzeí a divadel, víra z kostelů.</li><li><b>Suroviny</b> označují známá ložiska, prameny a výrobky. Některé doly jsou už zavřené. Víno je tam, kde je zmapováno nejvíc vinic.</li><li><b>Domy, stromy a modely</b> jsou ilustrační, jejich hustota sleduje data.</li></ul><h2>Zdroje</h2>';
+  + '<h2>Ovládání</h2><p>Tažením posouváte mapu, kolečkem nebo dvěma prsty přibližujete, pravým tlačítkem otáčíte. Klávesy: šipky nebo WASD posun, + a − přiblížení, G mřížka, L další pohled, R žebříčky, / hledání, Esc zavřít. Odkaz v adresním řádku vždy otevře přesně to, co vidíte.</p>'
+  + '<h2>Jak vznikla čísla</h2><ul><li><b>Obyvatelé:</b> stav k 1. 1. 2025. Počet za obec pochází z Wikidat. Počet na poli je odhad: obyvatele obce rozdělíme podle zastavěné plochy.</li><li><b>Číslo u města</b> je velikost města ve stylu klasických strategií: město velikosti n má přibližně 1 000 × n<sup>2,8</sup> obyvatel. Šipka ukazuje růst nebo pokles alespoň o 5 % od roku 2021. Ikona říká, čím je město známé, podle památek, surovin, vinic a průmyslu na jeho poli.</li><li><b>Průměry</b> za okresy, kraje a zemi počítáme z přesných počtů lidí a hlasů, ne z procent za obce.</li><li><b>Výnosy</b> jsou herní zkratka, ne oficiální statistika. Potrava vychází z polí, luk a vody, výroba z lesů, kopců a průmyslových ploch, zlato z obyvatel, dálnic a železnic, věda z vysokých škol a výzkumu, kultura z památek, muzeí a divadel, víra z kostelů.</li><li><b>Suroviny</b> označují známá ložiska, prameny a výrobky. Některé doly jsou už zavřené. Víno je tam, kde je zmapováno nejvíc vinic.</li><li><b>Domy, stromy a modely</b> jsou ilustrační, jejich hustota sleduje data.</li></ul><h2>Zdroje</h2>';

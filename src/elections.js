@@ -19,9 +19,12 @@ export const YEARS = [...(cz ? [2006, 2010, 2013, 2017, 2021] : [2006, 2010, 201
 export const NO_WINNER = '#beb6a6';
 
 const loaded = new Map([[LATEST.year, { ...LATEST, of: (m) => (m.winner === -1 ? null : m) }]]);
-let year = LATEST.year, pending = null;
+let year = LATEST.year, party = null, pending = null;
 
 export const currentYear = () => year;
+/** The party whose share the election view shows, or null for the winners. */
+export const currentParty = () => party;
+export const setParty = (name) => { party = name; };
 export const election = (y = year) => loaded.get(y);
 export const color = (party) => COLORS[party] ?? NO_WINNER;
 /** The winner in one municipality: { name, color, share }. */
@@ -48,4 +51,5 @@ export function loadHistory(map) {
 export async function setYear(map, y) {
   if (!loaded.has(y)) await loadHistory(map);
   year = y;
+  if (party && !election().parties.includes(party)) party = null;
 }

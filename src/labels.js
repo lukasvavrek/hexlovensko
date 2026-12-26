@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { LANDMARK_ICONS, RESOURCE_ICONS } from './icons.js';
 import { REGION_COLORS } from './props.js';
 import { KINDS, siteName } from './history.js';
-import { LANDMARK_NAMES, RESOURCE_NAMES, getLang, pick } from './i18n.js';
+import { LANDMARK_NAMES, RESOURCE_NAMES, getLang, pick, t } from './i18n.js';
 
 /** Classic city size: a size n city stands for 1,000 * n^2.8 people. */
 export const citySize = (pop) => Math.max(1, Math.round((pop / 1000) ** (1 / 2.8)));
@@ -22,7 +22,7 @@ export function createLabels(map, height, layer) {
   for (const m of map.munis.filter((m) => m.town).sort((a, b) => b.pop - a.pop)) {
     const far = m.pop > 45000 ? 999 : m.pop > 18000 ? 62 : m.pop > 8000 ? 40 : 26;
     const cls = 'banner' + (m.name === map.meta.capital ? ' capital' : '') + (m.pop > 45000 ? ' big' : '');
-    const it = add(m.tile, cls, '<b style="background:' + REGION_COLORS[m.tile.region] + '">' + citySize(m.pop) + '</b><span>' + m.name + '</span>', m.pop, far, 0.3, -0.24);
+    const it = add(m.tile, cls, '<b style="background:' + REGION_COLORS[m.tile.region] + '">' + citySize(m.pop) + '</b><span>' + m.name + '</span><i class="kind">' + (m.kind?.icon ?? '') + '</i>' + (Math.abs(m.change ?? 0) >= 5 ? '<em class="' + (m.change > 0 ? 'up' : 'down') + '"></em>' : ''), m.pop, far, 0.3, -0.24);
     it.muni = m;
   }
   for (const l of map.landmarks) {
@@ -39,7 +39,20 @@ export function createLabels(map, height, layer) {
     it.muni = m;
   }
 
+  // Region names lie on the map in the far view, where the region is widest and away from the large towns.
+  const cities = map.munis.filter((m) => m.pop > 45000).map((m) => m.tile);
+  for (const [r, area] of map.areas.regions.entries()) {
+    if (area.tiles.length < 60) continue;
+    const rim = map.tiles.filter((x) => x.region !== r && x.near.some((n) => n?.region === r));
+    const room = (x) => Math.min(...rim.map((o) => Math.hypot(o.x - x.x, (o.z - x.z) * 1.6))) + 12 * Math.min(1.1, ...cities.map((c) => Math.max(Math.abs(c.x - x.x) / 7, Math.abs(c.z + 0.6 - x.z) / 2)));
+    const spot = area.tiles.map((x) => [room(x), x]).reduce((a, b) => (b[0] > a[0] ? b : a))[1];
+    add(spot, 'region', '', -1, 999, 0.05).region = area;
+  }
+
   let shown = [];
+  const off = new Set();
+  /** Hides or shows 'landmark' or 'resource' labels. */
+  const toggle = (kind, on) => (on ? off.delete(kind) : off.add(kind));
   /** Labels of strongholds, fortresses and pledged towns, shown only in their moment of the history view. */
   function showSites(list) {
     shown = list;
@@ -53,6 +66,8 @@ export function createLabels(map, height, layer) {
   const relabel = () => {
     for (const i of items) {
       if (i.site) i.el.textContent = siteName(i.site);
+      if (i.region) i.el.textContent = i.region.name();
+      if (i.muni?.town) i.el.title = [i.muni.kind && pick(i.muni.kind.name), Math.abs(i.muni.change ?? 0) >= 5 && t(i.muni.change > 0 ? 'growing' : 'shrinking')].filter(Boolean).join(', ');
       if (i.landmark) { i.el.lastChild.textContent = i.landmark[getLang()]; i.el.title = pick(LANDMARK_NAMES[i.landmark.type]); }
       if (i.resource) i.el.title = pick(RESOURCE_NAMES[i.resource.type]);
       i.w = 0;
@@ -66,7 +81,7 @@ export function createLabels(map, height, layer) {
     placed = [];
     const show = [];
     for (const i of items) {
-      let ok = distance < i.far && (!i.site || shown.includes(i.site));
+      let ok = distance < i.far && (!i.site || shown.includes(i.site)) && !(i.landmark && off.has('landmark')) && !(i.resource && off.has('resource')) && !(i.region && distance < 48);
       if (ok) {
         v.copy(i.p).project(camera);
         i.x = ((v.x + 1) / 2) * width;
@@ -77,6 +92,8 @@ export function createLabels(map, height, layer) {
       else if (i.shown) { i.el.style.display = 'none'; i.shown = false; }
     }
     layer.classList.toggle('close', distance < 19);
+    const mid = distance < 45;
+    if (mid !== layer.mid) { layer.mid = mid; layer.classList.toggle('mid', mid); for (const i of items) if (i.muni?.town) i.w = 0; }
     const near = layer.classList.contains('close');
     if (near !== layer.near) { layer.near = near; for (const i of items) if (i.landmark) i.w = 0; }
     // Measure in one pass, then place by importance and hide what would overlap.
@@ -95,5 +112,5 @@ export function createLabels(map, height, layer) {
     }
   }
   const hit = (x, y) => placed.find(([b]) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3])?.[1];
-  return { update, hit, relabel, showSites };
+  return { update, hit, relabel, showSites, toggle };
 }

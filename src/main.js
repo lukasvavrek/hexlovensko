@@ -11,7 +11,8 @@ import { key, loadMap } from './data.js';
 import { PARCHMENT, buildTerrain, shapeTerrain } from './terrain.js';
 import { REGION_COLORS, buildBorders, buildProps, buildRivers, buildRoads, hexOutline } from './props.js';
 import { createLabels } from './labels.js';
-import { LENSES, applyLens } from './lenses.js';
+import { LENSES, applyLens, focus, painter } from './lenses.js';
+import { readLink, writeLink } from './link.js';
 import { moment, sites, timeReady, unitOf } from './history.js';
 import { createUI } from './ui.js';
 import { getLang, setLang, t } from './i18n.js';
@@ -29,7 +30,7 @@ async function start() {
   } catch {
     throw new Error(t('noWebgl'));
   }
-  const map = await loadMap(document.documentElement.dataset.map);
+  const map = await loadMap(document.documentElement.dataset.map, document.documentElement.dataset.totals);
   await Promise.all(['700 16px Alegreya', '400 16px "Alegreya Sans"', '700 16px "Alegreya Sans"'].map((f) => document.fonts.load(f, 'Žš')));
   await paint();
 
@@ -43,7 +44,7 @@ async function start() {
   const paper = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: PARCHMENT }));
   paper.position.y = -0.05;
   scene.add(paper);
-  const roads = buildRoads(map, height), props = buildProps(map, height, small ? 0.5 : 1);
+  const roads = buildRoads(map, height), [road, rail, motorway] = roads.children, props = buildProps(map, height, small ? 0.5 : 1);
   const regionLines = buildBorders(map, height, (x) => x.region, (x) => REGION_COLORS[x.region]);
   const districtLines = buildBorders(map, height, (x) => x.district, () => '#3a2a1c', 0.071);
   districtLines.visible = false;
@@ -143,6 +144,7 @@ async function start() {
     renderer.render(scene, camera);
     labels.update(camera, innerWidth, innerHeight, d);
     drawView();
+    saveLink();
   }
 
   // --- Picking: walk the view ray until it dips under the terrain ---
@@ -161,7 +163,7 @@ async function start() {
   }
 
   // --- Selection ---
-  let selected = null, ring = null, hoverTile = null, hoverRing = null;
+  let ring = null, frameLines = null, shownLens = LENSES[0], hoverTile = null, hoverRing = null;
   const swap = (old, x, color, width) => {
     if (old) { scene.remove(old); old.geometry.dispose(); old.material.dispose(); }
     redraw();
@@ -171,14 +173,43 @@ async function start() {
     return m;
   };
   const actions = {
-    select(x) {
-      selected = x;
-      ring = swap(ring, x, '#fffaf0', 0.1);
-      ui.show(x);
-      history.replaceState(null, '', x ? '#' + x.q + ',' + x.r : location.pathname + location.search);
+    /** Opens a tile, an area, a ranking or nothing in the panel. `fly` also moves the camera there. */
+    open(view, fly = false) {
+      ring = swap(ring, view?.tile, '#fffaf0', 0.1);
+      const area = view?.area && view.area.kind !== 'country' ? view.area : null;
+      if (area !== focus.area) {
+        focus.area = area;
+        if (frameLines) { scene.remove(frameLines); frameLines.geometry.dispose(); frameLines.material.dispose(); frameLines = null; }
+        if (area) {
+          const inside = new Set(area.tiles);
+          frameLines = buildBorders({ tiles: area.tiles }, height, (x) => inside.has(x), () => '#fffaf0', 0.2);
+          scene.add(frameLines);
+        }
+        actions.lens(shownLens);
+      }
+      ui.show(view);
+      if (fly && view?.tile) actions.flyToTile(view.tile);
+      if (fly && view?.area) actions.flyToArea(view.area);
+      saveLink();
     },
-    goTo(x, distance = 13) { actions.select(x); flyTo(x.x + (innerWidth > 900 ? distance * 0.07 : 0), x.z + (innerWidth > 900 ? 0 : distance * 0.13), distance); },
+    flyToTile(x, distance = 13) { flyTo(x.x + (innerWidth > 900 ? distance * 0.07 : 0), x.z + (innerWidth > 900 ? 0 : distance * 0.13), distance); },
+    flyToArea(a) {
+      if (a.kind === 'country') return actions.whole();
+      const xs = a.tiles.map((x) => x.x), zs = a.tiles.map((x) => x.z), [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+      // Leave room for the panel: on the right, or in the lower half of a phone.
+      const wide = innerWidth > 760, h = 2 * Math.tan((camera.fov * Math.PI) / 360), w = h * camera.aspect * (wide ? 1 - 360 / innerWidth : 1);
+      const d = THREE.MathUtils.clamp(Math.max((x1 - x0 + 3) / w, (z1 - z0 + 3) / (wide ? h : h * 0.42)), 9, controls.maxDistance);
+      flyTo((x0 + x1) / 2 + (wide ? (d * h * camera.aspect * 170) / innerWidth : 0), (z0 + z1) / 2 + (wide ? 0 : d * h * 0.24), d);
+    },
+    layer(name, on) {
+      if (name === 'road') road.visible = motorway.visible = on;
+      else if (name === 'rail') rail.visible = on;
+      else labels.toggle(name, on);
+      redraw();
+    },
+    link: () => { saveLink.now(); return location.href; },
     lens(l) {
+      shownLens = l;
       applyLens(map, terrain, l);
       const on = l.id !== 'terrain';
       props.trees.visible = !on;
@@ -186,6 +217,7 @@ async function start() {
       districtLines.visible = l.id === 'districts';
       showBorders(l);
       paintMini(l);
+      saveLink();
       redraw();
     },
     language() { labels.relabel(); redraw(); },
@@ -196,6 +228,7 @@ async function start() {
     capture(x, w, h) {
       const out = document.createElement('canvas'), cam = new THREE.PerspectiveCamera(32, w / h, 1, 400), ratio = renderer.getPixelRatio(), d = 6.5;
       const state = [props.trees.visible, props.group.visible, districtLines.visible, terrain.uniforms.lensOn.value], hidden = [...oldLines.values()].filter((m) => m.visible), regionsOn = regionLines.visible;
+      if (frameLines) frameLines.visible = false;
       for (const m of hidden) m.visible = false;
       regionLines.visible = true;
       cam.position.set(x.x, 0.3 + Math.cos(TILT) * d, x.z + Math.sin(TILT) * d);
@@ -217,6 +250,7 @@ async function start() {
       out.height = h;
       out.getContext('2d').drawImage(renderer.domElement, 0, 0);
       [props.trees.visible, props.group.visible, districtLines.visible, terrain.uniforms.lensOn.value] = state;
+      if (frameLines) frameLines.visible = true;
       for (const m of hidden) m.visible = true;
       regionLines.visible = regionsOn;
       if (hoverRing) hoverRing.visible = true;
@@ -232,10 +266,10 @@ async function start() {
   mini.height = base.height = Math.ceil((box.z1 - box.z0 + 3) * S);
   const mx = (x) => (x - box.x0 + 1.5) * S, mz = (z) => (z - box.z0 + 1.5) * S;
   function paintMini(l) {
-    const c = base.getContext('2d'), col = new THREE.Color();
+    const c = base.getContext('2d'), col = new THREE.Color(), paint = painter(l, map);
     c.clearRect(0, 0, base.width, base.height);
     for (const x of home) {
-      const rgb = l.color?.(x, map);
+      const rgb = paint?.(x);
       c.fillStyle = rgb ? 'rgb(' + rgb.map(Math.round) + ')' : x.shape === 2 ? '#e9ebe8' : '#' + col.setRGB(...x.color).getHexString();
       c.fillRect(mx(x.x) - S / 2 - 0.3, mz(x.z) - S / 2, S + 0.6, S + 0.2);
     }
@@ -267,6 +301,15 @@ async function start() {
   mini.onpointermove = (e) => e.buttons && jump(e);
 
   // --- Input ---
+  let ready = false, timer = 0;
+  /** Keeps the address bar in step with the view. Browsers limit how often it may change, so it waits for a pause. */
+  function saveLink() { clearTimeout(timer); if (ready) timer = setTimeout(saveLink.now, 400); }
+  saveLink.now = () => {
+    const g = controls.target, [wx, wz, wd] = wholeView(), d = camera.position.distanceTo(g), turn = controls.getAzimuthalAngle(), tilt = controls.getPolarAngle() - TILT;
+    const whole = Math.hypot(g.x - wx, g.z - wz) < 0.3 && Math.abs(d - wd) < 0.5 && Math.abs(turn) < 0.01 && Math.abs(tilt) < 0.01;
+    const text = writeLink({ ...ui.state(), at: whole ? null : [g.x, g.z, d, Math.abs(turn) < 0.01 ? 0 : turn, Math.abs(tilt) < 0.01 ? 0 : tilt] });
+    history.replaceState(null, '', text ? '#' + text : location.pathname + location.search);
+  };
   const ui = createUI(map, actions), canvas = renderer.domElement;
   let down = null;
   const setHover = (x, px, py) => {
@@ -277,23 +320,28 @@ async function start() {
   canvas.addEventListener('pointerup', (e) => {
     if (!down || e.button || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return (down = null);
     down = null;
-    const x = labels.hit(e.clientX, e.clientY)?.tile ?? tileAt(e.clientX, e.clientY);
-    actions.select(x === selected ? null : x);
+    const label = labels.hit(e.clientX, e.clientY), x = label?.tile ?? tileAt(e.clientX, e.clientY), now = ui.view(), kind = ui.clicksArea();
+    const area = label?.region ?? (kind && x ? map.areas[kind][kind === 'regions' ? x.region : x.district] : null);
+    if (area) return actions.open(area === now?.area ? null : { area });
+    actions.open(!x || x === now?.tile ? null : { tile: x });
   });
   canvas.addEventListener('pointercancel', () => (down = null));
-  canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) setHover(labels.hit(e.clientX, e.clientY)?.tile ?? tileAt(e.clientX, e.clientY), e.clientX, e.clientY); });
+  canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) { const l = labels.hit(e.clientX, e.clientY); setHover(l && !l.region ? l.tile : tileAt(e.clientX, e.clientY), e.clientX, e.clientY); } });
   canvas.addEventListener('pointerleave', () => setHover(null));
-  canvas.addEventListener('dblclick', (e) => { const x = tileAt(e.clientX, e.clientY); if (x) actions.goTo(x); });
+  canvas.addEventListener('dblclick', (e) => { const x = tileAt(e.clientX, e.clientY); if (x) actions.open({ tile: x }, true); });
   canvas.addEventListener('wheel', () => (flight = null), { passive: true });
 
   const held = new Set(), KEYS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
   addEventListener('keydown', (e) => {
-    if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if (e.target.matches('input, select') || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
     if (KEYS[e.code]) { held.add(e.code); e.preventDefault(); }
     if (e.key === '+' || e.key === '=') actions.zoom(0.7);
     if (e.key === '-') actions.zoom(1.4);
     if (e.code === 'KeyG') $('#grid').click();
-    if (e.key === 'Escape') actions.select(null);
+    if (e.key === '/') { e.preventDefault(); $('#q').focus(); }
+    if (e.code === 'KeyL') ui.cycle(e.shiftKey ? -1 : 1);
+    if (e.code === 'KeyR') $('#ranks').click();
+    if (e.key === 'Escape' && !ui.closeMore()) actions.open(null);
   });
   addEventListener('keyup', (e) => held.delete(e.code));
   addEventListener('blur', () => held.clear());
@@ -310,8 +358,20 @@ async function start() {
   paintMini(LENSES[0]);
   const [x, z, d] = wholeView();
   look(x, z, d);
-  const linked = location.hash.match(/^#(-?\d+),(-?\d+)$/), target = linked && map.byKey.get(key(+linked[1], +linked[2]));
-  if (target?.home) actions.goTo(target);
+  async function openLink() {
+    const s = readLink(location.hash), view = await ui.restore(s);
+    if (s.at) {
+      const [ax, az, distance, turn, tilt] = s.at, d = THREE.MathUtils.clamp(distance, controls.minDistance, controls.maxDistance), polar = THREE.MathUtils.clamp(TILT + tilt, controls.minPolarAngle, controls.maxPolarAngle);
+      flight = null;
+      controls.target.set(ax, 0.3, az);
+      camera.position.setFromSphericalCoords(d, polar, turn).add(controls.target);
+      redraw();
+    } else if (view?.tile) actions.flyToTile(view.tile);
+    else if (view?.area) actions.flyToArea(view.area);
+  }
+  if (location.hash.length > 1) await openLink();
+  addEventListener('hashchange', openLink);
+  ready = true;
   requestAnimationFrame(frame);
   document.body.classList.add('ready');
 }

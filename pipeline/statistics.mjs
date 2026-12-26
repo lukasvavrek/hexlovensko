@@ -74,7 +74,7 @@ export const cityOf = (name) => name.match(/^(Bratislava|Košice)\s*-/)?.[1];
 export function addStatistics(munis) {
   const byCode = new Map(munis.map((m) => [m.code, m])), city = Object.fromEntries(['Bratislava', 'Košice'].map((n) => [n, munis.find((m) => m.sk === n)]));
   const find = (code, name) => city[cityOf(name)] ?? byCode.get(code);
-  const lost = { votes: new Set(), unemployment: [] }, codeAt = new Map(), total = new Map();
+  const lost = { votes: new Set(), unemployment: [] }, people = [0, 0], codeAt = new Map(), total = new Map();
   for (const r of csv('nrsr2023-votes.csv')) {
     const name = r['Názov obce'], code = r['Kód obce'], party = r['Názov politického subjektu'], n = +r['Počet platných hlasov'];
     codeAt.set(slug(r['Názov okresu']) + '|' + slug(name), code);
@@ -86,6 +86,8 @@ export function addStatistics(munis) {
   }
   for (const r of csv('nrsr2023-turnout.csv')) {
     const m = find(r['Kód obce'], r['Názov obce']);
+    people[0] += +r['Počet zapísaných voličov'];
+    people[1] += +r['Počet zúčastnených voličov'];
     if (!m) continue;
     m.listed = (m.listed ?? 0) + +r['Počet zapísaných voličov'];
     m.came = (m.came ?? 0) + +r['Počet zúčastnených voličov'];
@@ -100,13 +102,13 @@ export function addStatistics(munis) {
     m.seekers = (m.seekers ?? 0) + +r.I;
     m.workers = (m.workers ?? 0) + +r.H;
   }
-  return finish(munis, total, 11, { lostVotes: [...lost.votes], lostUnemployment: lost.unemployment });
+  return finish(munis, total, people, 11, { lostVotes: [...lost.votes], lostUnemployment: lost.unemployment });
 }
 
 const pct = (a, b) => (b ? +((100 * a) / b).toFixed(1) : null);
 
-/** Turns the sums collected on each municipality into the published figures. `total` holds national votes per party. */
-export function finish(munis, total, size, lost) {
+/** Turns the sums collected on each municipality into the published figures. `total` holds national votes per party, `people` the listed voters and those who came. */
+export function finish(munis, total, people, size, lost) {
   const census = populationOn(COUNTRY.census);
   const all = [...total.values()].reduce((a, b) => a + b), parties = [...total].sort((a, b) => b[1] - a[1]).slice(0, size).map(([name, n]) => ({ name, share: +((100 * n) / all).toFixed(2) }));
   for (const m of munis) {
@@ -121,5 +123,5 @@ export function finish(munis, total, size, lost) {
   }
   console.log('statistics', { votes: all, noVotes: munis.filter((m) => !m.votes).map((m) => m.sk), noPdu: munis.filter((m) => m.pdu === null).map((m) => m.sk), noChange: munis.filter((m) => m.change === null).map((m) => m.sk), ...lost });
   console.log('parties', parties.map((p) => p.name.slice(0, 24) + ' ' + p.share).join(' | '));
-  return parties;
+  return Object.assign(parties, { total, people });
 }
