@@ -21,8 +21,8 @@ export function hexAt(x, z) {
 
 const plain = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-export async function loadMap(url, totalsUrl) {
-  const [raw, totals] = await Promise.all([url, totalsUrl].map(async (u) => {
+export async function loadMap(url, totalsUrl, censusUrl) {
+  const [raw, totals, census] = await Promise.all([url, totalsUrl, censusUrl].map(async (u) => {
     const res = await fetch(u);
     if (!res.ok) throw new Error(u + ': HTTP ' + res.status);
     return res.json();
@@ -49,7 +49,7 @@ export async function loadMap(url, totalsUrl) {
   for (const l of raw.landmarks) (l.tile = byKey.get(key(...l.at))).landmarks.push(l);
   for (const l of raw.resources) (l.tile = byKey.get(key(...l.at))).resources.push(l);
   const map = { ...raw, tiles, munis, byKey, plain, at: (x, z) => byKey.get(key(...hexAt(x, z))) };
-  setupAreas(map, totals);
+  setupAreas(map, totals, census);
   nameTowns(map);
   return map;
 }

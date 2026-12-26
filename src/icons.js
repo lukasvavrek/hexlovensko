@@ -54,6 +54,9 @@ export const UI = {
   bears: svg('<path fill="currentColor" d="M12 11c4 0 7 3.500 7 6.500 0 2.500-2 3.500-3.500 3.500-1.500 0-2-1-3.500-1s-2 1-3.500 1C7 21 5 20 5 17.500 5 14.500 8 11 12 11z"/><ellipse cx="4" cy="11" rx="2" ry="2.700" fill="currentColor"/><ellipse cx="9" cy="6" rx="2.200" ry="3" fill="currentColor"/><ellipse cx="15" cy="6" rx="2.200" ry="3" fill="currentColor"/><ellipse cx="20" cy="11" rx="2" ry="2.700" fill="currentColor"/>'),
   change: line('M3 17l6-6 4 4 8-9M15 6h6v6'), jobs: line('M3 8h18v12H3zM8 8V4h8v4M3 13h18'), vote: line('M4 12v9h16v-9M2 12h20M8 12V3h8v9M10.500 7l1.500 1.500 2-2.500'),
   ranks: line('M4 21v-8h5v8M9 21V4h6v17M15 21v-6h5v6M2 21h20'), link: line('M10 14a4 4 0 006 0l4-4a4 4 0 00-6-6l-1 1M14 10a4 4 0 00-6 0l-4 4a4 4 0 006 6l1-1'), more: line('M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5'), back: line('M15 5l-7 7 7 7'),
+  income: line('M12 4.500c4.500 0 8 1.500 8 3.500s-3.500 3.500-8 3.500S4 10 4 8s3.500-3.500 8-3.500M4 8v8c0 2 3.500 3.500 8 3.500s8-1.500 8-3.500V8M4 12c0 2 3.500 3.500 8 3.500s8-1.500 8-3.500'),
+  age: line('M12 21V10M12 10c0-4 3-6 8-6 0 5-3 7-8 7M12 14c0-3-3-5-8-5 0 4 3 6 8 6'), degrees: line('M2 9l10-5 10 5-10 5zM6 11v6c3 3 9 3 12 0v-6M22 9v7'),
+  empty: line('M3 11l9-8 9 8M6 9v11h12V9M10 13l4 4M14 13l-4 4'), fresh: line('M3 13l7-6 7 6M5 11.500V21h10v-9.500M19 3v6M16 6h6'),
   history: line('M12 3a9 9 0 110 18 9 9 0 010-18zM12 7v5l3.500 2'),
   crop: YIELD_ICONS.food, parks: line('M12 21c-6-3-8-7-8-14l8-4 8 4c0 7-2 11-8 14zM12 21V9M12 14l3-3M12 12L9.500 9.500'),
 };

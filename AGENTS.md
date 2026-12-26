@@ -18,6 +18,8 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 - `pipeline/statistics-cz.mjs`: the Czech counterpart. Unemployment stays at December 2024, the last month published per municipality. There is no Czech bear view.
 - `pipeline/elections.mjs`: parliamentary elections before the latest one, since 2006, written to `public/elections.json` and `public/elections-cz.json`. The site loads them only when a visitor opens a tile or picks an earlier year.
 - `pipeline/totals.mjs`: exact sums per district and for the country (residents, job seekers, votes, turnout), written to `public/totals.json` and `public/totals-cz.json`. It also gives each municipality its official district, because a tile at a border can lie in another one. The site loads it with the map.
+- `pipeline/census.mjs`: the 2021 census per municipality (age, education, homes, houses), as counts, written to `public/census.json` and `public/census-cz.json`. The site loads it with the map. The Czech site answers 404 at random, so let the downloads retry.
+- `pipeline/income.mjs`: income per district, stored in the same files. Slovakia shows the average gross wage in 2025 by place of work. Czechia shows the average old-age pension, because it has no wages per district.
 - `pipeline/history.mjs`: strongholds of the 9th century, fortresses (Slovakia) or lands (Czechia) in 1582, counties or lands in 1910, 1918 and 1942, written to `public/history.json` and `public/history-cz.json`. Borders come from OpenHistoricalMap (CC0). The site loads them when a visitor opens a tile or the history view.
 - `public/map.json`, `public/map-cz.json`: the generated maps. Never edit them by hand.
 - `index.html`, `cz/index.html`: one page per country. `data-country`, `data-map` and the other `data-` attributes on `<html>` tell the code which one it is.
@@ -42,6 +44,10 @@ Slovakia drawn as the hex map of a turn-based strategy game, built from open dat
 - In 1918 Slovakia keeps the 1910 counties. Only Moson county, south of the Danube, counts as outside Czechoslovakia.
 - Never average percentages of municipalities. Take district, region and country figures from `totals.json`. The build prints the national turnout and first party per election: compare them with the official results after a change.
 - Two national figures are typed into `pipeline/countries.mjs`, because the tables per municipality are incomplete: listed voters in 2023 (Slovakia, voters abroad) and unemployment (Czechia, about 8,500 job seekers without a municipality). Change the second one together with `UNEMPLOYMENT_MONTH`. Czech districts can be about 0.1 points low for the same reason.
+- Wages and pensions are different things. Never put the two countries on one income scale.
+- Slovak wages come from statistiky.sk, a copy of table np3110rr, because the office's own database refuses some networks. The national wage is typed into `pipeline/income.mjs`: change it together with the file. Slovak regions have no figure. Bratislava and Košice are plain averages of their districts, and the note on the map says so.
+- New houses are counted among all houses in Slovakia and among occupied houses in Czechia, because the sources differ. The notes on the maps say which.
+- The build prints national census figures. Compare them with the official ones after a change: 5,449,270 residents in Slovakia, 10,524,167 in Czechia.
 - Rankings by share leave out municipalities under 1,000 residents (`MIN_PEOPLE` in `src/areas.js`).
 - A tile can hold several municipalities. A view opened by name carries `muni`, and the panel, the card and the link must show that one, not the largest. Its district is `m.district`, not the district of the tile.
 - Links in the old form `#q,r` are on shared cards and in GitHub issues. Keep them working.

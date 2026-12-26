@@ -1,9 +1,9 @@
 import { REGION_COLORS } from './props.js';
 import { hash } from './data.js';
-import { percent, signed } from './areas.js';
+import { metricOf, money, percent, signed, years } from './areas.js';
 import { NO_WINNER, color, currentParty, currentYear, election, winner } from './elections.js';
 import { moment, past, timeChips, timeColor } from './history.js';
-import { num, parkName, pick, regionName, t } from './i18n.js';
+import { COUNTRY, num, parkName, pick, regionName, t } from './i18n.js';
 
 const parse = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const ramp = (stops) => {
@@ -22,6 +22,13 @@ const PARKS = ['#4f8f6b', '#d08a3c', '#7a62ad', '#c7564b', '#3c8fa8', '#5c74c4',
 const CHANGE = ['#8c3b1f', '#d98d5b', '#f1ead9', '#6fb0a6', '#17635f'];
 const JOBS = ['#f3efdc', '#f0cf86', '#e08d4b', '#b8433a', '#5f1634'];
 const BEARS = ['#f0e3c4', '#dbb277', '#b57840', '#7c4524', '#3b1c10'];
+const AGE = ['#2f7f6b', '#9cc79b', '#f3ecd2', '#c98fb0', '#6a2c6b'];
+const LEARNED = ['#f3eeda', '#b9d3d6', '#6ea3bd', '#33688f', '#152f52'];
+const EMPTY = ['#f3eedb', '#d8c6a4', '#a98f78', '#6d5a5c', '#2f2836'];
+const FRESH = ['#efe7d3', '#e3c98f', '#a9bd6b', '#4f9367', '#14504a'];
+const INCOME = ['#f4edd6', '#eccb74', '#c9973a', '#8a6a2a', '#3f3a1c'];
+/** Ends of the income scale: euros of wage or crowns of pension. */
+const [POOR, RICH] = COUNTRY === 'cz' ? [19500, 22300] : [1250, 2450];
 const NONE = [190, 182, 166];
 const muni = (map, x) => map.munis[x.muni];
 const day = (iso) => new Date(iso + 'T12:00').toLocaleDateString(pick(['sk-SK', 'en-GB']), { day: 'numeric', month: 'long', year: 'numeric' });
@@ -46,6 +53,13 @@ function partyTop(m) {
   return tops.get(id);
 }
 const partyResult = (x, m) => { const e = election(); return e.of(muni(m, x))?.shares[e.parties.indexOf(currentParty())] ?? null; };
+/** A view of one census figure. `top` is the value at the end of the bar. A `bend` of 2 gives low values more of the bar. */
+const censusLens = (id, group, name, stops, from, top, bend, note) => {
+  const text = id === 'age' ? years : percent, of = (x, m) => muni(m, x).census[id];
+  return { id, group, name, alpha: 0.9, scale: () => ({ stops, of, pos: (v) => (Math.max(0, v - from) / (top - from)) ** (1 / bend), back: (p) => from + (top - from) * p ** bend, text }),
+    value: (x, m) => { const v = of(x, m); return pick(metricOf(id).name) + ': ' + (v === null ? t('noData') : text(v)); },
+    legend: () => ({ from: num(from) + (id === 'age' ? '' : ' %'), to: num(top) + (id === 'age' ? '+' : ' %+'), note: pick(note) }) };
+};
 const metres = (v) => num(v) + ' m', whole = (v) => num(v) + ' %';
 
 /**
@@ -69,6 +83,10 @@ export const LENSES = [
     legend: () => ({ from: '−15 %', to: '+15 %', note: pick(['Zmena počtu obyvateľov obce od sčítania 2021 do konca roka 2025', 'Change in the population of the municipality from the 2021 census to the end of 2025']) }) },
   { id: 'jobs', group: 2, name: ['Bez práce', 'Jobless'], alpha: 0.9, scale: () => ({ stops: JOBS, of: (x, m) => muni(m, x).pdu, pos: (v) => Math.sqrt(v / 25), back: (p) => 25 * p * p, text: percent }), value: (x, m) => { const v = muni(m, x).pdu; return t('pdu') + ': ' + (v === null ? t('noData') : percent(v)); },
     legend: (m) => ({ from: '0 %', to: '25 %+', note: pick(['Podiel dostupných uchádzačov o prácu na obyvateľoch vo veku 15 až 64 rokov, ', 'Job seekers ready to work as a share of residents aged 15 to 64, ']) + month(m.meta.unemployment) }) },
+  { id: 'income', group: 2, name: ['Mzdy', 'Wages'], alpha: 0.9, scale: () => ({ stops: INCOME, of: (x, m) => m.areas.districts[muni(m, x).district].income, pos: (v) => (v - POOR) / (RICH - POOR), back: (p) => POOR + p * (RICH - POOR), text: money }),
+    value: (x, m) => { const a = m.areas.districts[muni(m, x).district]; return a.name() + ': ' + money(a.income); }, legend: () => ({ from: money(POOR), to: money(RICH), note: pick(metricOf('income').note) }) },
+  censusLens('age', 2, ['Vek', 'Age'], AGE, 32, 50, 1, ['Priemerný vek obyvateľov obce pri sčítaní 2021', 'Average age of residents in the 2021 census']),
+  censusLens('degrees', 2, ['Vzdelanie', 'Education'], LEARNED, 0, 40, 1.3, ['Podiel ľudí s vysokoškolským vzdelaním medzi obyvateľmi od 15 rokov, sčítanie 2021', 'Share of residents aged 15 and over with a university degree, 2021 census']),
   { id: 'vote', group: 2, name: ['Voľby', 'Election'], alpha: 0.88, color: (x, m) => parse(winner(muni(m, x)).color),
     scale: (m) => { if (!currentParty()) return null; const top = partyTop(m); return { stops: ['#f6f0e0', color(currentParty()), '#1d1512'], of: partyResult, pos: (v) => v / top, back: (p) => p * top, text: percent }; },
     value: (x, m) => { if (currentParty()) { const v = partyResult(x, m); return currentParty() + ' ' + (v === null ? t('noData') : percent(v)); } const w = winner(muni(m, x)); return w.name + (w.share === undefined ? '' : ' ' + percent(w.share)); },
@@ -83,9 +101,11 @@ export const LENSES = [
       const won = e.parties.map((p, i) => [color(p), p + ' (' + num(wins[i]) + ')', 'party', p, wins[i]]).sort((a, b) => b[4] - a[4]);
       return { year: e.year, ...chips([...won, [NO_WINNER, pick(['rovnosť alebo bez údajov', 'tie or no data'])]]), note: pick(['Farba ukazuje najsilnejšiu stranu v obci, číslo počet takých obcí. Kliknite na stranu a uvidíte jej výsledky všade.', 'Colour shows the strongest party in each municipality, the number how many it won. Click a party to see its result everywhere.']) };
     } },
-  { id: 'history', group: 3, name: ['História', 'History'], alpha: 0.86, color: timeColor, value: (x, m) => past(x, m), legend: (m) => ({ time: true, title: pick(moment().title), ...chips(timeChips(m)), note: pick(moment().note) }) },
+  censusLens('empty', 3, ['Prázdne byty', 'Empty homes'], EMPTY, 0, 60, 1, ['Podiel bytov vrátane rodinných domov, v ktorých pri sčítaní 2021 nikto obvykle nebýval. Patria sem aj chalupy.', 'Share of homes, houses included, where nobody usually lived in the 2021 census. Holiday cottages count too.']),
+  censusLens('fresh', 3, ['Nové domy', 'New houses'], FRESH, 0, 60, 2, ['Podiel domov postavených po roku 2000 medzi všetkými domami so známym rokom výstavby, sčítanie 2021', 'Share of houses built after 2000 among all houses with a known year of construction, 2021 census']),
+  { id: 'history', group: 4, name: ['História', 'History'], alpha: 0.86, color: timeColor, value: (x, m) => past(x, m), legend: (m) => ({ time: true, title: pick(moment().title), ...chips(timeChips(m)), note: pick(moment().note) }) },
 ];
-export const LENS_GROUPS = [['Krajina', 'Land'], ['Správa', 'Administration'], ['Ľudia', 'People'], ['Čas', 'Time']];
+export const LENS_GROUPS = [['Krajina', 'Land'], ['Správa', 'Administration'], ['Ľudia', 'People'], ['Bývanie', 'Housing'], ['Čas', 'Time']];
 /** Lenses with their own button. The rest are in the menu. */
 export const PINNED = ['terrain', 'regions', 'population', 'vote', 'history'];
 export const bar = (scale) => css(scale.stops);
